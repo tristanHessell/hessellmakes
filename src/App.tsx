@@ -12,6 +12,7 @@ import { Shop } from './pages/Shop';
 import { About } from './pages/About';
 import { Contact } from './pages/Contact';
 import { Design } from './pages/Design';
+import { Order } from './pages/Order';
 import { ThemeProvider } from './theme/ThemeContext';
 import type { ComponentType } from 'react';
 import { siteRoutes, type SitePage } from './siteRoutes';
@@ -23,6 +24,7 @@ const pages: Record<SitePage, ComponentType> = {
   about: About,
   contact: Contact,
   design: Design,
+  order: Order,
 };
 
 function LegacySiteRedirect() {

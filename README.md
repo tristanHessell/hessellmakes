@@ -11,9 +11,9 @@ HessellMakes creates custom leather soccer balls by hand in Perth, Western Austr
 ## Project Overview
 
 This is a React and TypeScript site for the HessellMakes brand, built with [Vite](https://vite.dev).
-The site has 6 pages: Home, Portfolio, Shop, About, Contact, and Design.
+The site has 7 pages: Home, Portfolio, Shop, About, Contact, Design, and Order.
 The hamburger nav links to Home, Portfolio, Shop, and About.
-A visitor can reach Contact and Design only through the direct URL (see [Pages & navigation](#pages--navigation)).
+A visitor can reach Contact, Design, and Order only through the direct URL (see [Pages & navigation](#pages--navigation)).
 The site runs locally with hot reload, and the build produces a static bundle for upload to any CDN.
 
 Home sits at the site root.
@@ -24,13 +24,19 @@ Each other page uses a direct path, for example `/portfolio` or `/about`.
 The [shop alternatives plan](docs/shop-alternatives-plan.md) compares providers for sales of pre-made balls.
 The [image CDN plan](docs/image-cdn-plan.md) covers Netlify delivery and image formats for the web.
 No provider is selected.
-Custom orders are a later phase.
+The Shop page does not sell custom orders.
 The initial Shop page works without a shop provider account.
 The collection preview and product details remain in the code but are hidden while the shop is unfinished.
 Remove the collection section's `hidden` attribute in `src/pages/Shop.tsx` to restore it.
 It does not accept payments.
 The page links to the existing Etsy shop for current stock.
 The page uses noindex and stays out of the sitemap until the shop is ready.
+
+## Order requests
+
+The direct-only `/order` page collects custom ball enquiries.
+Netlify Forms receives submissions and optional image or PDF attachments.
+Configure an email notification in the Netlify site settings before publishing.
 
 ## Requirements
 
@@ -242,6 +248,10 @@ This setup needs the SPA fallback rewrite rule described in [Deploying to a CDN]
 - `/design` - Design, in `src/pages/Design.tsx`.
   This page shows the brand colour palette.
   This page is also unlinked, by design, for the same reason.
+- `/order` - Order, in `src/pages/Order.tsx`.
+  This page collects custom ball enquiries through Netlify Forms.
+  It accepts optional image and PDF attachments.
+  It is not linked from the nav or other UI.
 
 Each page renders inside `AppLayout`, in `src/components/AppLayout.tsx`.
 `AppLayout` renders the shared header (the logo, the hamburger nav, and the theme toggle) and the footer, around a React Router `<Outlet />`.
@@ -270,7 +280,7 @@ The Portfolio page also calls `useJsonLd`, in `src/hooks/useJsonLd.ts`, to add `
 - `public/robots.txt` allows every crawler, and points to the sitemap.
 - The Vite build generates `dist/sitemap.xml` from `src/siteRoutes.ts`.
   It lists Home, Portfolio, and About at their root paths.
-  It excludes Contact, Design, and the unfinished Shop, which use noindex.
+  It excludes Contact, Design, Order, and the unfinished Shop, which use noindex.
 
 To add a page, add its path and indexing setting to `src/siteRoutes.ts`.
 Add its component to the page map in `src/App.tsx`.
@@ -307,6 +317,8 @@ src/pages/Contact.tsx              Contact page
 src/pages/Contact.module.css       Contact styles
 src/pages/Design.tsx               Design page (brand palette; not linked from the nav)
 src/pages/Design.module.css        Design styles
+src/pages/Order.tsx                Custom ball enquiry form
+src/pages/Order.module.css         Order form styles
 src/data/soccerBalls.ts            Soccer ball product data (name, photo, description)
 src/assets/gallery/                Soccer ball product photos
 src/setupTests.ts                  Test setup (jest-dom matchers)
