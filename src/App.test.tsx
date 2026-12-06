@@ -10,6 +10,14 @@ describe('App', () => {
     window.history.pushState({}, '', '/');
   });
 
+  it('does not link to the order page from the site navigation', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /open menu/i }));
+    expect(
+      screen.queryByRole('link', { name: 'Order' }),
+    ).not.toBeInTheDocument();
+  });
+
   afterEach(() => {
     window.localStorage.clear();
     document.documentElement.removeAttribute('data-theme');
@@ -95,6 +103,7 @@ describe('App', () => {
     ['/about', 'About'],
     ['/contact', 'Contact'],
     ['/design', 'Our palette'],
+    ['/order', 'Order a custom ball'],
   ])('renders a direct visit to %s', (path, heading) => {
     window.history.pushState({}, '', path);
     render(<App />);

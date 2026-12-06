@@ -135,7 +135,7 @@ The pages are:
   Use `docs/shop-alternatives-plan.md` to compare providers for pre-made sales.
   No provider is selected.
   Wait for approval before implementing a provider integration.
-  Defer custom orders until a later phase.
+  Custom requests use the direct-only `/order` page.
 - `/about` - About.
   This page has the founder blurb, in `src/pages/About.tsx`.
   This page uses Emily's photograph from `src/assets/emily.webp` with descriptive alt text.
@@ -144,6 +144,11 @@ The pages are:
   A visitor can reach this page only through the URL.
 - `/design` - Design.
   This page shows the brand colour palette, in `src/pages/Design.tsx`.
+  `NavMenu` does not link to this page, and no other UI element links to this page.
+  A visitor can reach this page only through the URL.
+- `/order` - Order.
+  This page collects custom ball enquiries through Netlify Forms.
+  It accepts optional image and PDF attachments.
   `NavMenu` does not link to this page, and no other UI element links to this page.
   A visitor can reach this page only through the URL.
 
@@ -169,7 +174,7 @@ Add each new page to `src/siteRoutes.ts` and the component map in `src/App.tsx`.
 Use the shared indexing setting in the page's `useSeo` call.
 Omit `lastmod` until accurate content dates exist.
 The sitemap lists Home, Portfolio, and About at their root paths.
-Keep Contact, Design, and the unfinished Shop out of the sitemap while they use noindex.
+Keep Contact, Design, Order, and the unfinished Shop out of the sitemap while they use noindex.
 
 **Theming**: `src/theme/colors.ts` holds the brand palette, taken from `ColourGuide.pdf`.
 `src/theme/theme.css` maps these colours to CSS custom properties, set per `[data-theme="light"]` and per `[data-theme="dark"]`.
