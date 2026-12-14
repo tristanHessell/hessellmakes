@@ -85,5 +85,5 @@ The Instagram URL is optional.
   Otherwise, the dialog shows the details without a reel, link, or replacement image.
   Keep `imageAlt` descriptive for other views that use the photograph.
 - Follow the ASD-STE100 style rule and the Conventional Commits rule in
-  `CLAUDE.md`, for example `feat(gallery): add heritage red ball`, for any
+  `AGENTS.md`, for example `feat(gallery): add heritage red ball`, for any
   commit message about this change.
