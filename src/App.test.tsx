@@ -10,12 +10,13 @@ describe('App', () => {
     window.history.pushState({}, '', '/');
   });
 
-  it('does not link to the order page from the site navigation', () => {
+  it('links to the order page from the site navigation', async () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /open menu/i }));
-    expect(
-      screen.queryByRole('link', { name: 'Order' }),
-    ).not.toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Order' })).toHaveAttribute(
+      'href',
+      '/order',
+    );
   });
 
   afterEach(() => {
