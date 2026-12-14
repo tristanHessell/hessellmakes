@@ -202,7 +202,7 @@ export const soccerBalls: SoccerBallProduct[] = [
       "A digital concept design for the 2027 FIFA Women's World Cup.",
     description:
       'Inspiration from the Adidas Speedcell, Kintsugi and the Indigo used in Japan.',
-    instagramUrl: 'https://www.instagram.com/share/FzH48MqJl',
+    instagramUrl: 'https://www.instagram.com/reel/DgKTvTWum9Q',
   },
   {
     category: 'wwc27',
@@ -216,7 +216,7 @@ export const soccerBalls: SoccerBallProduct[] = [
       "A digital concept design for the 2027 FIFA Women's World Cup.",
     description:
       'Inspiration from the Jamaica flag and Reggae art and patterns.',
-    instagramUrl: 'https://www.instagram.com/share/Gh_YRQ-TH',
+    instagramUrl: 'https://www.instagram.com/reel/DgcgTPIMDVC',
   },
   {
     category: 'wwc27',
@@ -230,6 +230,6 @@ export const soccerBalls: SoccerBallProduct[] = [
       "A digital concept design for the 2027 FIFA Women's World Cup.",
     description:
       'Inspiration from Cempasúchil (Marigolds) and patterns from buildings such as Mitla and Chichén Itzá.',
-    instagramUrl: 'https://www.instagram.com/share/D20BJ6URj',
+    instagramUrl: 'https://www.instagram.com/reel/DgulmTxOwbn',
   },
 ];
