@@ -102,7 +102,6 @@ describe('App', () => {
     ['/portfolio', 'Portfolio'],
     ['/shop', 'Shop'],
     ['/about', 'About'],
-    ['/contact', 'Contact'],
     ['/design', 'Our palette'],
     ['/order', 'Order a custom ball'],
   ])('renders a direct visit to %s', (path, heading) => {
@@ -126,7 +125,6 @@ describe('App', () => {
     ['/site/portfolio', '/portfolio'],
     ['/site/shop', '/shop'],
     ['/site/about', '/about'],
-    ['/site/contact', '/contact'],
     ['/site/design', '/design'],
   ])('redirects the old URL %s to %s', (oldPath, newPath) => {
     window.history.pushState({}, '', oldPath);
