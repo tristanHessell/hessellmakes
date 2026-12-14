@@ -74,7 +74,7 @@ Write each commit message in the Conventional Commits format: `type(scope): desc
 ## Verification
 
 Run `npm run validate` before you consider work done.
-It runs all linters, the spell check, the tests, and the production build.
+It runs the lint tools, the spell check, the tests, and the production build.
 The tests do not type-check, so only the build catches some type errors.
 
 The tests run in Vitest browser mode in headless Chromium.
