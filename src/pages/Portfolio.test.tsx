@@ -27,10 +27,13 @@ function swipe(
   });
 }
 
-function selectCollection(category: 'custom' | 'commission' | 'can-it-ball') {
+function selectCollection(
+  category: 'custom' | 'commission' | 'wwc27' | 'can-it-ball',
+) {
   const name = {
     custom: 'Custom',
     commission: 'Commissions + Collaborations',
+    wwc27: 'WWC27 Concept Balls',
     'can-it-ball': 'Can it Ball?',
   }[category];
   fireEvent.click(screen.getByRole('tab', { name }));
@@ -47,6 +50,7 @@ describe('Portfolio', () => {
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
       'Custom',
       'Commissions + Collaborations',
+      'WWC27 Concept Balls',
       'Can it Ball?',
     ]);
     expect(screen.getByRole('tab', { name: 'Custom' })).toHaveAttribute(
@@ -90,6 +94,13 @@ describe('Portfolio', () => {
       screen.queryByRole('button', { name: 'Triple Truchet Tile' }),
     ).not.toBeInTheDocument();
 
+    selectCollection('wwc27');
+    expect(
+      within(screen.getByRole('tabpanel', { name: 'WWC27 Concept Balls' }))
+        .getAllByRole('button')
+        .map((button) => button.getAttribute('aria-label')),
+    ).toEqual(['Spain', 'Japan', 'Jamaica', 'Mexico']);
+
     expect(
       screen.queryByRole('region', { name: 'Can it Ball?' }),
     ).not.toBeInTheDocument();
@@ -116,6 +127,11 @@ describe('Portfolio', () => {
     expect(commissionTab).toHaveFocus();
 
     fireEvent.keyDown(commissionTab, { key: 'ArrowRight' });
+    const wwc27Tab = screen.getByRole('tab', { name: 'WWC27 Concept Balls' });
+    expect(wwc27Tab).toHaveAttribute('aria-selected', 'true');
+    expect(wwc27Tab).toHaveFocus();
+
+    fireEvent.keyDown(wwc27Tab, { key: 'ArrowRight' });
     const canItBallTab = screen.getByRole('tab', { name: 'Can it Ball?' });
     expect(canItBallTab).toHaveAttribute('aria-selected', 'true');
     expect(canItBallTab).toHaveFocus();
