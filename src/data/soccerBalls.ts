@@ -9,10 +9,14 @@ import pritchardsPencil from '../assets/gallery/pritchards-pencil.webp';
 import studioHoneymoone from '../assets/gallery/studio-honeymoone.webp';
 import stitchLess from '../assets/gallery/stitch-less.webp';
 import tudorRose from '../assets/gallery/tudor-rose.webp';
+import wwc27Spain from '../assets/gallery/wwc27-spain.webp';
+import wwc27Japan from '../assets/gallery/wwc27-japan.webp';
+import wwc27Jamaica from '../assets/gallery/wwc27-jamaica.webp';
+import wwc27Mexico from '../assets/gallery/wwc27-mexico.webp';
 
 export interface SoccerBallProduct {
   id: string;
-  category: 'custom' | 'commission';
+  category: 'custom' | 'commission' | 'wwc27';
   name: string;
   imageSrc: string;
   /** Describes what's visible in the photo, since the image itself is the content. */
@@ -171,5 +175,61 @@ export const soccerBalls: SoccerBallProduct[] = [
     description:
       'Based on the recognisable and well known pattern of the Adidas Tango. The Indivisa logo was cut out of the navy leather with white leather installed behind to emphasise the logo.',
     instagramUrl: 'https://www.instagram.com/reel/DKjamcsIx07',
+  },
+  {
+    category: 'wwc27',
+    id: 'wwc27-spain',
+    name: 'Spain',
+    imageSrc: wwc27Spain,
+    imageAlt:
+      'A concept ball design with orange and yellow rounded panels separated by wide, flowing dark blue seams.',
+    completed: 'Week 1',
+    construction:
+      "A digital concept design for the 2027 FIFA Women's World Cup.",
+    description:
+      'Inspiration from Gaudi architecture, Spain flag and coastline.',
+    instagramUrl: 'https://www.instagram.com/share/GpTUSy3Bt',
+  },
+  {
+    category: 'wwc27',
+    id: 'wwc27-japan',
+    name: 'Japan',
+    imageSrc: wwc27Japan,
+    imageAlt:
+      'A concept ball design with a red circle on a white panel, edged in gold seams, on a deep indigo ball.',
+    completed: 'Week 2',
+    construction:
+      "A digital concept design for the 2027 FIFA Women's World Cup.",
+    description:
+      'Inspiration from the Adidas Speedcell, Kintsugi and the Indigo used in Japan.',
+    instagramUrl: 'https://www.instagram.com/share/FzH48MqJl',
+  },
+  {
+    category: 'wwc27',
+    id: 'wwc27-jamaica',
+    name: 'Jamaica',
+    imageSrc: wwc27Jamaica,
+    imageAlt:
+      'A concept ball design with a green, gold and black Jamaican flag panel framed by jagged orange and black bands.',
+    completed: 'Week 3',
+    construction:
+      "A digital concept design for the 2027 FIFA Women's World Cup.",
+    description:
+      'Inspiration from the Jamaica flag and Reggae art and patterns.',
+    instagramUrl: 'https://www.instagram.com/share/Gh_YRQ-TH',
+  },
+  {
+    category: 'wwc27',
+    id: 'wwc27-mexico',
+    name: 'Mexico',
+    imageSrc: wwc27Mexico,
+    imageAlt:
+      'A concept ball design on dark green with a red stepped pattern around a green spiral, and yellow marigold flowers on light green circles.',
+    completed: 'Week 4',
+    construction:
+      "A digital concept design for the 2027 FIFA Women's World Cup.",
+    description:
+      'Inspiration from Cempasúchil (Marigolds) and patterns from buildings such as Mitla and Chichén Itzá.',
+    instagramUrl: 'https://www.instagram.com/share/D20BJ6URj',
   },
 ];

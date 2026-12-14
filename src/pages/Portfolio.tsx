@@ -21,6 +21,7 @@ const SWIPE_THRESHOLD = 50;
 const collections = [
   { category: 'custom', title: 'Custom' },
   { category: 'commission', title: 'Commissions + Collaborations' },
+  { category: 'wwc27', title: 'WWC27 Concept Balls' },
   { category: 'can-it-ball', title: 'Can it Ball?' },
 ] as const;
 
