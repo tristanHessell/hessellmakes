@@ -10,7 +10,6 @@ import { Home } from './pages/Home';
 import { Portfolio } from './pages/Portfolio';
 import { Shop } from './pages/Shop';
 import { About } from './pages/About';
-import { Contact } from './pages/Contact';
 import { Design } from './pages/Design';
 import { Order } from './pages/Order';
 import { ThemeProvider } from './theme/ThemeContext';
@@ -22,7 +21,6 @@ const pages: Record<SitePage, ComponentType> = {
   portfolio: Portfolio,
   shop: Shop,
   about: About,
-  contact: Contact,
   design: Design,
   order: Order,
 };
@@ -46,7 +44,7 @@ function LegacyGalleryRedirect() {
 }
 
 // BrowserRouter requires the static host to serve index.html for every
-// path (e.g. /portfolio, /contact), not just "/" - see README's Pages &
+// path (e.g. /portfolio, /order), not just "/" - see README's Pages &
 // navigation section for the rewrite rule this needs on a CDN/static host.
 function App() {
   return (

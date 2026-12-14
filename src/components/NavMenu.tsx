@@ -14,6 +14,7 @@ const navItems: NavItem[] = [
   { label: 'Home', to: '.' },
   { label: 'Portfolio', to: 'portfolio' },
   { label: 'Shop', to: 'shop' },
+  { label: 'Order', to: 'order' },
   { label: 'About', to: 'about' },
 ];
 

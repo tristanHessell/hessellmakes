@@ -108,8 +108,8 @@ The tests do not use jsdom or Jest.
 
 ### Unlinked pages
 
-Do not add a link to the Contact, Design, or Order page from `NavMenu` or other UI.
-A visitor reaches these pages only through the URL.
+Do not add a link to the Design page from `NavMenu` or other UI.
+A visitor reaches this page only through the URL.
 
 ### Shop
 

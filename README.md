@@ -11,9 +11,9 @@ HessellMakes creates custom leather soccer balls by hand in Perth, Western Austr
 ## Project Overview
 
 This is a React and TypeScript site for the HessellMakes brand, built with [Vite](https://vite.dev).
-The site has 7 pages: Home, Portfolio, Shop, About, Contact, Design, and Order.
-The hamburger nav links to Home, Portfolio, Shop, and About.
-A visitor can reach Contact, Design, and Order only through the direct URL (see [Pages & navigation](#pages--navigation)).
+The site has 6 pages: Home, Portfolio, Shop, About, Design, and Order.
+The hamburger nav links to Home, Portfolio, Shop, Order, and About.
+A visitor can reach Design only through the direct URL (see [Pages & navigation](#pages--navigation)).
 The site runs locally with hot reload, and the build produces a static bundle for upload to any CDN.
 
 Home sits at the site root.
@@ -103,7 +103,7 @@ The site needs no server-side runtime - it is plain HTML, CSS, and JS.
 
 The routing uses real URLs (see [Pages & navigation](#pages--navigation)).
 Because of this, the host needs an SPA fallback rewrite rule: a rule that sends each unmatched path to `dist/index.html`.
-For example, `/portfolio` and `/contact` need this rule.
+For example, `/portfolio` and `/order` need this rule.
 React Router then reads the real path and renders the correct page.
 Most static hosts and CDNs support this kind of rule, often called a "rewrite all to index.html" rule or a "single-page app" rule.
 The file `public/_redirects` already gives this rule for Netlify, and for Cloudflare Pages, which also reads this file format.
@@ -218,7 +218,7 @@ The site works from phone widths up to laptop and desktop widths:
 - `index.html` sets the tag `<meta name="viewport" content="width=device-width, initial-scale=1.0">`, and `src/index.css` sets a global `box-sizing: border-box` reset.
 - Each grid, for example the features grid and the gallery grid, uses `repeat(auto-fit, minmax(...))`.
   Because of this, the columns collapse as the viewport narrows, with no separate breakpoint needed.
-- The breakpoint `@media (width <= 640px)`, for a phone-sized screen, reduces the padding, stacks the hero call-to-action buttons, makes the contact submit button full width, and shrinks the header.
+- The breakpoint `@media (width <= 640px)`, for a phone-sized screen, reduces the padding, stacks the hero call-to-action buttons, makes the order submit button full width, and shrinks the header.
   The breakpoint `@media (width <= 380px)` hides the wordmark text, on a very narrow phone, to keep room for the hamburger icon and the theme toggle.
 - The hero heading uses `clamp()` for its font size, so the font size scales smoothly between phone width and laptop width, with no sudden jump at a fixed breakpoint.
 
@@ -242,20 +242,18 @@ This setup needs the SPA fallback rewrite rule described in [Deploying to a CDN]
 - `/about` - About, in `src/pages/About.tsx`.
   This page has a founder blurb and a portrait.
   The portrait uses `src/assets/emily.webp` and keeps the photograph's original proportions.
-- `/contact` - Contact, in `src/pages/Contact.tsx`.
-  This page has a simple contact form.
-  By design, this page is not linked from the nav, and not linked from any other part of the UI - a visitor can reach this page only through the direct URL.
 - `/design` - Design, in `src/pages/Design.tsx`.
   This page shows the brand colour palette.
-  This page is also unlinked, by design, for the same reason.
+  By design, this page is not linked from the nav or other UI.
+  A visitor can reach this page only through the direct URL.
 - `/order` - Order, in `src/pages/Order.tsx`.
   This page collects custom ball enquiries through Netlify Forms.
   It accepts optional image and PDF attachments.
-  It is not linked from the nav or other UI.
+  The nav links to this page.
 
 Each page renders inside `AppLayout`, in `src/components/AppLayout.tsx`.
 `AppLayout` renders the shared header (the logo, the hamburger nav, and the theme toggle) and the footer, around a React Router `<Outlet />`.
-The hamburger menu links to Home, Portfolio, Shop, and About, and highlights the active page.
+The hamburger menu links to Home, Portfolio, Shop, Order, and About, and highlights the active page.
 `AppLayout` and `NavMenu` link to each other page with a route-relative path, not an absolute path, so they need no change if the site's mount path ever changes again.
 
 Old `/site` URLs redirect to the corresponding root paths.
@@ -279,8 +277,8 @@ The Portfolio page also calls `useJsonLd`, in `src/hooks/useJsonLd.ts`, to add `
 - `public/og-image.webp` is the default social media preview image, a photo of the Triple Truchet Tile ball.
 - `public/robots.txt` allows every crawler, and points to the sitemap.
 - The Vite build generates `dist/sitemap.xml` from `src/siteRoutes.ts`.
-  It lists Home, Portfolio, and About at their root paths.
-  It excludes Contact, Design, Order, and the unfinished Shop, which use noindex.
+  It lists Home, Portfolio, About, and Order at their root paths.
+  It excludes Design and the unfinished Shop, which use noindex.
 
 To add a page, add its path and indexing setting to `src/siteRoutes.ts`.
 Add its component to the page map in `src/App.tsx`.
@@ -313,8 +311,6 @@ src/pages/Portfolio.module.css       Portfolio styles
 src/pages/About.tsx                About page (founder blurb + portrait)
 src/pages/About.module.css         About styles
 src/components/FounderPortrait.tsx Placeholder founder portrait glyph
-src/pages/Contact.tsx              Contact page
-src/pages/Contact.module.css       Contact styles
 src/pages/Design.tsx               Design page (brand palette; not linked from the nav)
 src/pages/Design.module.css        Design styles
 src/pages/Order.tsx                Custom ball enquiry form

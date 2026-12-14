@@ -20,6 +20,7 @@ describe('sitemap', () => {
       `${siteOrigin}/`,
       `${siteOrigin}/portfolio`,
       `${siteOrigin}/about`,
+      `${siteOrigin}/order`,
     ]);
   });
 

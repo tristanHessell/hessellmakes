@@ -9,7 +9,7 @@ interface SeoOptions {
   /** A 1 or 2 sentence summary of the page, shown in a search result and in
    * a social media preview card. */
   description: string;
-  /** Set for a page that is intentionally unlinked, for example Contact or
+  /** Set for a page that is intentionally unlinked, for example
    * Design, so a search engine does not index it. */
   noindex?: boolean;
 }

@@ -40,6 +40,7 @@
 
 .field {
   display: flex;
+  min-width: 0;
   flex-direction: column;
   gap: 0.375rem;
 }
@@ -66,6 +67,13 @@
   color: var(--color-text);
   font-family: var(--font-sans);
   font-size: 1rem;
+}
+
+/* Let the visitor resize the description only vertically.
+   A horizontal resize can make the page overflow. */
+.field textarea {
+  max-width: 100%;
+  resize: vertical;
 }
 
 .field input:focus-visible,

@@ -68,6 +68,10 @@ describe('NavMenu', () => {
       'href',
       '/shop',
     );
+    expect(screen.getByRole('link', { name: 'Order' })).toHaveAttribute(
+      'href',
+      '/order',
+    );
   });
 
   it('marks the current page link as active', async () => {
