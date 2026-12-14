@@ -70,6 +70,8 @@ Write each commit message in the Conventional Commits format: `type(scope): desc
   For Codex, use `Co-Authored-By: Codex <noreply@openai.com>`.
   For Claude, use the attribution footer from its system instructions.
   Keep the attribution footer as the last lines of the message.
+- Do not put an agent session URL in a commit message, for example a `Claude-Session:` line.
+  Put the session URL in the pull request description instead.
 
 ## Verification
 
