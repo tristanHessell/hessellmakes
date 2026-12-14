@@ -188,7 +188,7 @@ export const soccerBalls: SoccerBallProduct[] = [
       "A digital concept design for the 2027 FIFA Women's World Cup.",
     description:
       'Inspiration from Gaudi architecture, Spain flag and coastline.',
-    instagramUrl: 'https://www.instagram.com/share/GpTUSy3Bt',
+    instagramUrl: 'https://www.instagram.com/reel/Df4ctfJOwfB',
   },
   {
     category: 'wwc27',
