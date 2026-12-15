@@ -1,25 +1,34 @@
 import { useRef, useState, type MouseEvent } from 'react';
-import { soccerBalls, type SoccerBallProduct } from '../data/soccerBalls';
+import {
+  formatAud,
+  resolveShopItems,
+  shopListings,
+  type ShopItem,
+  type ShopListing,
+} from '../data/shopListings';
 import { useSeo } from '../hooks/useSeo';
 import { siteRoutes } from '../siteRoutes';
 import { ExternalLink } from '../components/ExternalLink';
 import styles from './Shop.module.css';
 
-export function Shop() {
-  const [selectedBall, setSelectedBall] = useState<SoccerBallProduct | null>(
-    null,
-  );
+interface ShopProps {
+  listings?: ShopListing[];
+}
+
+export function Shop({ listings = shopListings }: ShopProps) {
+  const items = resolveShopItems(listings);
+  const [selectedItem, setSelectedItem] = useState<ShopItem | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useSeo({
     noindex: !siteRoutes.shop.indexable,
     title: 'Shop',
     description:
-      'Browse the pre-made leather soccer ball collection from HessellMakes, hand-stitched in Perth, Western Australia. Online ordering is coming soon.',
+      'Browse the pre-made leather soccer ball collection from HessellMakes, hand-stitched in Perth, Western Australia. Buy with secure checkout from Stripe, or shop current stock on Etsy.',
   });
 
-  function openBall(ball: SoccerBallProduct) {
-    setSelectedBall(ball);
+  function openItem(item: ShopItem) {
+    setSelectedItem(item);
     dialogRef.current?.showModal();
   }
 
@@ -39,60 +48,61 @@ export function Shop() {
         </p>
       </header>
 
-      <div className={styles.availability}>
-        <strong>Online ordering is coming soon.</strong>
-        <span>Shop current stock on Etsy.</span>
-        <ExternalLink
-          href="https://www.etsy.com/au/shop/Hessellmakes"
-          label="Visit Etsy"
-        />
-      </div>
-
-      {/* Remove hidden when the collection is ready to show. */}
-      <section aria-labelledby="collection-heading" hidden>
-        <div className={styles.sectionHeading}>
-          <h2 id="collection-heading">The pre-made collection</h2>
-          <p>
-            A preview of the collection. Prices and availability will be
-            confirmed when online ordering opens.
-          </p>
+      {items.length === 0 ? (
+        <div className={styles.availability}>
+          <strong>Nothing is for sale online right now.</strong>
+          <span>Shop current stock on Etsy, or request a custom ball.</span>
+          <ExternalLink
+            href="https://www.etsy.com/au/shop/Hessellmakes"
+            label="Visit Etsy"
+          />
         </div>
-        <ul className={styles.grid}>
-          {soccerBalls.map((ball) => (
-            <li key={ball.id} className={styles.product}>
-              <img
-                src={ball.imageSrc}
-                alt={ball.imageAlt}
-                width="480"
-                height="480"
-                className={styles.productImage}
-              />
-              <div className={styles.productInfo}>
-                <p className={styles.eyebrow}>Hand-stitched leather</p>
-                <h3>{ball.name}</h3>
-                <p className={styles.description}>{ball.description}</p>
-                <p className={styles.priceNote}>Price available at launch</p>
-                <button
-                  type="button"
-                  className={styles.secondaryButton}
-                  onClick={() => openBall(ball)}
-                >
-                  View {ball.name}
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
+      ) : (
+        <section aria-labelledby="collection-heading">
+          <div className={styles.sectionHeading}>
+            <h2 id="collection-heading">For sale now</h2>
+            <p>
+              Each ball is one of a kind. Checkout is handled securely by
+              Stripe.
+            </p>
+          </div>
+          <ul className={styles.grid}>
+            {items.map((item) => (
+              <li key={item.ballId} className={styles.product}>
+                <img
+                  src={item.ball.imageSrc}
+                  alt={item.ball.imageAlt}
+                  width="480"
+                  height="480"
+                  className={styles.productImage}
+                />
+                <div className={styles.productInfo}>
+                  <p className={styles.eyebrow}>Hand-stitched leather</p>
+                  <h3>{item.ball.name}</h3>
+                  <p className={styles.description}>{item.ball.description}</p>
+                  <p className={styles.priceNote}>{formatAud(item.priceAud)}</p>
+                  <button
+                    type="button"
+                    className={styles.secondaryButton}
+                    onClick={() => openItem(item)}
+                  >
+                    View {item.ball.name}
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <dialog
         ref={dialogRef}
         className={styles.dialog}
         aria-labelledby="shop-ball-title"
-        onClose={() => setSelectedBall(null)}
+        onClose={() => setSelectedItem(null)}
         onClick={handleBackdropClick}
       >
-        {selectedBall && (
+        {selectedItem && (
           <div className={styles.dialogContent}>
             <button
               type="button"
@@ -103,33 +113,31 @@ export function Shop() {
               &times;
             </button>
             <img
-              src={selectedBall.imageSrc}
-              alt={selectedBall.imageAlt}
+              src={selectedItem.ball.imageSrc}
+              alt={selectedItem.ball.imageAlt}
               width="480"
               height="480"
               className={styles.productImage}
             />
             <div>
               <p className={styles.eyebrow}>Hand-stitched leather</p>
-              <h2 id="shop-ball-title">{selectedBall.name}</h2>
-              <p className={styles.description}>{selectedBall.description}</p>
-              <p className={styles.priceNote}>Price available at launch</p>
-              <button
-                type="button"
+              <h2 id="shop-ball-title">{selectedItem.ball.name}</h2>
+              <p className={styles.description}>
+                {selectedItem.ball.description}
+              </p>
+              <p className={styles.priceNote}>
+                {formatAud(selectedItem.priceAud)}
+              </p>
+              <a
+                href={selectedItem.paymentLink}
                 className={styles.purchaseButton}
-                disabled
                 aria-describedby="checkout-notice"
               >
-                Buy online
-              </button>
+                Buy now
+              </a>
               <p id="checkout-notice" className={styles.checkoutNotice}>
-                Online ordering is not open yet. Availability for this ball has
-                not been confirmed.
+                You will go to Stripe to pay securely. Prices are in AUD.
               </p>
-              <ExternalLink
-                href="https://www.etsy.com/au/shop/Hessellmakes"
-                label="Shop current stock on Etsy"
-              />
             </div>
           </div>
         )}

@@ -113,9 +113,10 @@ A visitor reaches this page only through the URL.
 
 ### Shop
 
-- Keep the hidden pre-made collection code for later work.
-- Do not select or implement a shop provider without approval from the user.
-  Use `docs/shop-alternatives-plan.md` to compare providers.
+- The user selected Stripe Payment Links as the shop provider.
+  Stripe hosts the checkout, so the site has no backend.
+- Put a ball on sale with an entry in `src/data/shopListings.ts`.
+- Do not change the shop provider without approval from the user.
 - Custom requests use the `/order` page.
 
 ### Styling and theme

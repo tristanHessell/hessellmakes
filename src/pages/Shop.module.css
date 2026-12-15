@@ -139,11 +139,14 @@
   cursor: pointer;
 }
 
-.purchaseButton {
+.page .purchaseButton {
+  display: block;
+  box-sizing: border-box;
   width: 100%;
-  border-color: var(--color-border);
-  color: var(--color-text-muted);
-  cursor: not-allowed;
+  background-color: var(--color-primary);
+  color: var(--color-primary-text);
+  text-align: center;
+  text-decoration: none;
 }
 
 .dialog {
@@ -204,6 +207,10 @@
 }
 
 @media (hover: hover) {
+  .page .purchaseButton:hover {
+    opacity: 0.9;
+  }
+
   .secondaryButton:hover,
   .closeButton:hover {
     background-color: var(--color-surface-strong);
