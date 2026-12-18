@@ -152,3 +152,9 @@ A visitor reaches this page only through the URL.
 - Keep `eslint-config-prettier` as the last entry in `eslint.config.js`.
 - To change the Node version, edit only `.nvmrc`.
 - Write each Markdown sentence on a separate line.
+
+### Backend
+
+- Write the backend as Netlify Functions in TypeScript in `netlify/functions/`.
+- Set a `config.path` under `/api/` for each function.
+  A function path takes precedence over the SPA fallback in `public/_redirects`.

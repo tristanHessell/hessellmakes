@@ -1,0 +1,8 @@
+# Netlify build settings for the site and the backend functions.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
