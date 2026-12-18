@@ -1,8 +1,10 @@
 import type { Config } from '@netlify/functions';
+import type { HealthResponse } from '../../src/api/types.ts';
 
 // The health check returns 200 when the backend runs.
 export default function health(): Response {
-  return Response.json({ status: 'ok' });
+  const body: HealthResponse = { status: 'ok' };
+  return Response.json(body);
 }
 
 export const config: Config = {

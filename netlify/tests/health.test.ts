@@ -1,4 +1,4 @@
-import health from './health.ts';
+import health from '../functions/health.ts';
 
 describe('health function', () => {
   it('returns status 200 and an ok body', async () => {
