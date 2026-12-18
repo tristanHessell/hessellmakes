@@ -158,3 +158,5 @@ A visitor reaches this page only through the URL.
 - Write the backend as Netlify Functions in TypeScript in `netlify/functions/`.
 - Set a `config.path` under `/api/` for each function.
   A function path takes precedence over the SPA fallback in `public/_redirects`.
+- The `overrides` in `package.json` fix audit vulnerabilities in the `netlify-cli` dependencies.
+  Remove an override when `netlify-cli` depends on a fixed version.
