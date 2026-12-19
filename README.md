@@ -40,6 +40,12 @@ Set these environment variables in Netlify, or in a local `.env` file for `npm r
 - `SQUARE_LOCATION_ID`: the ID of the Square location that sells online.
 - `SQUARE_ENVIRONMENT`: `sandbox` or `production`. The default is `sandbox`.
 
+Square checkout does not hold stock while a buyer pays.
+Thus 2 buyers can pay for the last ball at the same time.
+The shop owner refunds one of the buyers manually.
+A timed hold can remove this risk, but the user chose not to build it.
+The hold needs storage for the holds, a scheduled function that deletes expired payment links, and a Square webhook.
+
 Do not commit the access token.
 Use the sandbox token and location in deploy previews.
 
