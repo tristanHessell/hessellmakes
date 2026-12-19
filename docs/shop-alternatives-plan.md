@@ -6,12 +6,15 @@ Sell pre-made balls through the existing React and Vite website.
 Do not operate a separate application server or database.
 The site has Netlify Functions in `netlify/functions/` under `/api/`.
 Alternatives 1-3 do not need them.
-Alternatives 4 and 5 (Stripe and Square) need a small set of functions for checkout creation and webhooks.
-Use a service for checkout, payment validation, stock enforcement, and order records.
+Alternatives 4 and 5 (Stripe and Square) need a small set of functions for checkout creation.
+Use a service for checkout, payment validation, and order records.
 Keep customisation outside this release.
-This document compares alternatives; it does not authorise a subscription or implementation.
-The user selected Square on 19 December 2026.
-This document keeps the earlier comparison for reference.
+
+The user selected Square (Alternative 5) on 19 December 2026.
+The shop now uses Square.
+This document keeps the comparison for reference.
+The `README.md` Shop section describes the current implementation.
+Do not change the provider without approval from the user.
 
 Prices for alternatives 1-3 were checked on 14 October 2026.
 Square prices were checked on 19 December 2026.
@@ -298,32 +301,34 @@ Catalogue edits need a deployment if prices live in code.
 
 ### Square Interface
 
-Keep the existing React product grid and product details.
-A buy button calls a Netlify Function at `/api/checkout`.
-The function uses the Square Checkout API to create a payment link for a catalogue item.
-Redirect the customer to Square's hosted checkout page.
-Manage catalogue, stock, orders, and refunds in the Square Dashboard.
+This alternative is the selected and implemented option.
 
-Square's catalogue and inventory APIs track a stock count for each item.
-Set each unique ball to a stock count of one.
-The function checks the count before it creates a link.
-A webhook function can update the sold state after a payment.
+The React Shop page reads products from the `/api/shop/products` function.
+That function reads the Square catalogue and the stock counts.
+A buy button calls the `/api/shop/checkout` function.
+That function uses the Square Checkout API to create a payment link for one variation.
+Square takes the price from the catalogue, so the browser cannot change it.
+The customer pays on Square's hosted checkout page.
+Square then returns the customer to `/shop?checkout=complete`.
+Manage catalogue, stock, orders, and refunds in the Square Dashboard.
 Keep the Square access token in Netlify environment variables only.
 See [Square Checkout API](https://developer.squareup.com/docs/checkout-api) and [Square Inventory API](https://developer.squareup.com/docs/inventory-api/what-it-does).
 
-A manual release without functions is possible with Square Payment Links or Square Online.
-Square Online is a separate hosted store.
-It does not use the React shop interface.
+The checkout does not hold stock while a customer pays.
+Thus 2 customers can pay for the same ball.
+The user accepted this risk.
+The shop owner refunds one customer manually.
+A timed hold needs storage, a scheduled function, and a Square webhook.
+Do not add a stock hold without approval from the user.
 
 ### Square Pros and Cons
 
 Pros:
 
 - Square has no monthly fee on the free plan.
-- Inventory tracking is built in, so stock rules need less custom code.
+- Inventory tracking is built in, so the shop shows stock without a custom store.
 - The Square Dashboard and mobile app give order and fulfilment records.
 - One catalogue and stock count can serve market stalls and the website.
-  This is the strongest reason to choose Square.
 
 Cons:
 
@@ -331,22 +336,19 @@ Cons:
   International cards add 1.5%.
 - The developer tools and documentation are weaker than Stripe's.
 - The hosted checkout has fewer payment methods and less branding control.
-- The Web Payments SDK puts card fields in site code.
-  That option needs more interface and accessibility tests.
+- A payment link does not reserve stock, so an oversell is possible.
 - A custom React shop still needs Netlify Functions for the access token.
 
 ### Square Implementation
 
-1. Create and verify the Square account; configure AUD, payouts, and policies.
-2. Add each ball to the Square catalogue with a stock count of one.
-3. Add `netlify/functions/checkout.ts` to check stock and create a payment link.
-4. Add `netlify/functions/square-webhook.ts` to record payments and sold state.
-5. Fetch the catalogue and stock state for the React grid through a function.
-6. Configure shipping and pickup options in Square.
-7. Test with the Square sandbox, including two buyers of the same ball.
+The implementation uses these parts:
 
-Estimate 3-5 development days.
-Catalogue edits do not need a site deployment if the grid reads the Square catalogue.
+1. `netlify/lib/square.ts` sends requests to the Square API and reads the catalogue and stock.
+2. `netlify/functions/shop-products.ts` serves the products at `/api/shop/products`.
+3. `netlify/functions/shop-checkout.ts` creates payment links at `/api/shop/checkout`.
+4. `src/pages/Shop.tsx` shows the products and starts the checkout.
+
+Catalogue, price, and stock edits in Square do not need a site deployment.
 
 ## Common Risks and Launch Gates
 
@@ -368,30 +370,19 @@ The repository currently uses `https://www.hessellmakes.com` as its production o
 Other planning documents mention `https://www.hessellmakes.com.au`.
 Confirm the canonical domain before configuring allowed domains, checkout links, or redirects.
 
-## Implementation Checklist After Selection
+## Launch Checklist for Square
 
-- [ ] **SHOP: Integrate the selected service**
-  - **Description:** Enable sales of pre-made balls through provider-managed checkout.
-  - **Scope:**
-    - **In scope:** `@src/pages/Shop.tsx`, its styles and tests, one provider integration, configuration, and launch documentation.
-    - **Out of scope:** Custom orders, user-owned servers, database administration, functions beyond the selected provider's needs, private browser credentials, and automated marketplace synchronisation.
+- [ ] **SHOP: Launch the Square shop**
+  - **Description:** Make the implemented Square shop available to visitors.
   - **Implementation Tasks:**
-    - [ ] **Decide:** Confirm provider, billing term, expected revenue, order value, and catalogue size.
-    - [ ] **Confirm:** Check Australian account eligibility, current fees, stock rules, shipping support, and payout timing.
-    - [ ] **Document:** Record the approved provider and implementation scope in this plan.
-    - [ ] **Investigate:** Review the hidden collection in `@src/pages/Shop.tsx` and the portfolio data in `@src/data/soccerBalls.ts`.
-    - [ ] **Configure:** Create the account manually; complete payment verification and customer policies.
-    - [ ] **Implement:** Add only the selected provider's frontend code and tests.
-    - [ ] **Document:** Add public configuration to `.env.example` and `@README.md`; state that Vite variables are visible to visitors.
-    - [ ] **Test:** Cover loading, empty stock, sold-out items, retries, quantity limits, cart restoration, and checkout cancellation.
-    - [ ] **Test:** Check desktop, mobile, both themes, keyboard operation, and accessibility for each interactive state.
-    - [ ] **Verify:** Complete a test payment, a refund, an inventory decrease, an email receipt, and a fulfilment record.
-    - [ ] **Verify:** Test two customers who attempt to purchase the same final item.
+    - [ ] **Configure:** Verify the Square account; complete payouts, shipping, and customer policies.
+    - [ ] **Configure:** Add each ball to the Square catalogue with tracked stock of one.
+    - [ ] **Configure:** Set `SQUARE_ACCESS_TOKEN`, `SQUARE_LOCATION_ID`, and `SQUARE_ENVIRONMENT` in Netlify.
+    - [ ] **Verify:** Complete a sandbox payment, a refund, a stock decrease, and an email receipt.
     - [ ] **Verify:** Confirm prices cannot change through browser tampering.
-    - [ ] **Launch:** Replace preview data, reveal the collection, and enable buying only after the checks pass.
+    - [ ] **Verify:** Check desktop, mobile, both themes, and keyboard operation.
+    - [ ] **Decide:** Remove the Etsy listing of a ball, or keep separate stock, before the ball goes on sale.
     - [ ] **Launch:** Set `@src/siteRoutes.ts` Shop indexing to true after launch approval; confirm the generated sitemap.
     - [ ] **Verify:** Run `npm run validate` before release.
 
-The sitemap changes remain uncommitted at the time of this plan.
-Do not include them in a plan-only commit without approval.
 No shop account, subscription, or purchase was created for this research.
