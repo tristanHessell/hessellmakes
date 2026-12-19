@@ -1,0 +1,139 @@
+import {
+  readSquareConfig,
+  toShopProducts,
+  type SquareCatalogObject,
+} from './square.ts';
+import { parseCheckoutRequest } from './checkout.ts';
+
+const LOCATION = 'LOC1';
+
+function item(
+  id: string,
+  overrides: Partial<NonNullable<SquareCatalogObject['item_data']>> = {},
+): SquareCatalogObject {
+  return {
+    type: 'ITEM',
+    id,
+    item_data: {
+      name: `Ball ${id}`,
+      description_plaintext: 'Hand-stitched',
+      image_ids: ['IMG1'],
+      variations: [
+        {
+          type: 'ITEM_VARIATION',
+          id: `${id}-V`,
+          item_variation_data: {
+            name: 'Regular',
+            price_money: { amount: 25000, currency: 'AUD' },
+            track_inventory: true,
+          },
+        },
+      ],
+      ...overrides,
+    },
+  };
+}
+
+describe('readSquareConfig', () => {
+  it('uses the sandbox API by default', () => {
+    expect(
+      readSquareConfig({
+        SQUARE_ACCESS_TOKEN: 'token',
+        SQUARE_LOCATION_ID: LOCATION,
+      }).baseUrl,
+    ).toBe('https://connect.squareupsandbox.com');
+  });
+
+  it('uses the production API when the environment is production', () => {
+    expect(
+      readSquareConfig({
+        SQUARE_ACCESS_TOKEN: 'token',
+        SQUARE_LOCATION_ID: LOCATION,
+        SQUARE_ENVIRONMENT: 'production',
+      }).baseUrl,
+    ).toBe('https://connect.squareup.com');
+  });
+
+  it('throws when a setting is missing', () => {
+    expect(() => readSquareConfig({})).toThrow(/SQUARE_ACCESS_TOKEN/);
+  });
+});
+
+describe('toShopProducts', () => {
+  const image: SquareCatalogObject = {
+    type: 'IMAGE',
+    id: 'IMG1',
+    image_data: { url: 'https://example.com/ball.webp' },
+  };
+
+  it('maps the items, images, prices, and stock', () => {
+    const products = toShopProducts(
+      [item('A'), image],
+      new Map([['A-V', 2]]),
+      LOCATION,
+    );
+    expect(products).toEqual([
+      {
+        id: 'A',
+        name: 'Ball A',
+        description: 'Hand-stitched',
+        imageUrl: 'https://example.com/ball.webp',
+        variations: [
+          {
+            id: 'A-V',
+            name: 'Regular',
+            price: { amount: 25000, currency: 'AUD' },
+            stock: 2,
+            available: true,
+          },
+        ],
+      },
+    ]);
+  });
+
+  it('marks a tracked variation with no stock as not available', () => {
+    const [product] = toShopProducts([item('A')], new Map(), LOCATION);
+    expect(product.variations[0]).toMatchObject({
+      stock: 0,
+      available: false,
+    });
+  });
+
+  it('removes hidden, archived, deleted, and absent items', () => {
+    const absent = item('D');
+    absent.absent_at_location_ids = [LOCATION];
+    const deleted = item('E');
+    deleted.is_deleted = true;
+    const products = toShopProducts(
+      [
+        item('B', { ecom_visibility: 'HIDDEN' }),
+        item('C', { is_archived: true }),
+        absent,
+        deleted,
+      ],
+      new Map(),
+      LOCATION,
+    );
+    expect(products).toEqual([]);
+  });
+});
+
+describe('parseCheckoutRequest', () => {
+  it('accepts a valid request', () => {
+    expect(parseCheckoutRequest({ variationId: 'ABC_1', quantity: 2 })).toEqual(
+      { variationId: 'ABC_1', quantity: 2 },
+    );
+  });
+
+  it.each([
+    null,
+    {},
+    { variationId: 'A', quantity: 0 },
+    { variationId: 'A', quantity: 11 },
+    { variationId: 'A', quantity: 1.5 },
+    { variationId: 'A B', quantity: 1 },
+    { variationId: 'A', quantity: '1' },
+  ])('rejects %j', (body) => {
+    expect(parseCheckoutRequest(body)).toBeNull();
+  });
+});

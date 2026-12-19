@@ -1,4 +1,9 @@
-import type { HealthResponse } from './types.ts';
+import type {
+  CheckoutRequest,
+  CheckoutResponse,
+  HealthResponse,
+  ShopProductsResponse,
+} from './types.ts';
 
 // The site and the functions use the same origin.
 // Thus a relative path works in production, in previews, and in `netlify dev`.
@@ -34,4 +39,20 @@ export async function apiRequest<T>(
 
 export function getHealth(signal?: AbortSignal): Promise<HealthResponse> {
   return apiRequest<HealthResponse>('/health', { signal });
+}
+
+export function getShopProducts(
+  signal?: AbortSignal,
+): Promise<ShopProductsResponse> {
+  return apiRequest<ShopProductsResponse>('/shop/products', { signal });
+}
+
+export function createCheckout(
+  request: CheckoutRequest,
+): Promise<CheckoutResponse> {
+  return apiRequest<CheckoutResponse>('/shop/checkout', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(request),
+  });
 }

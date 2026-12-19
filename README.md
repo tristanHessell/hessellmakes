@@ -21,16 +21,33 @@ Each other page uses a direct path, for example `/portfolio` or `/about`.
 
 ## Shop
 
-The [shop alternatives plan](docs/shop-alternatives-plan.md) compares providers for sales of pre-made balls.
+The Shop page sells pre-made balls through [Square](https://developer.squareup.com).
+The [shop alternatives plan](docs/shop-alternatives-plan.md) compares the providers that were considered.
 The [image CDN plan](docs/image-cdn-plan.md) covers Netlify delivery and image formats for the web.
-No provider is selected.
 The Shop page does not sell custom orders.
-The initial Shop page works without a shop provider account.
-The collection preview and product details remain in the code but are hidden while the shop is unfinished.
-Remove the collection section's `hidden` attribute in `src/pages/Shop.tsx` to restore it.
-It does not accept payments.
-The page links to the existing Etsy shop for current stock.
+
+The Square catalogue is the source of products, prices, images, and stock.
+The `/api/shop/products` function reads the catalogue and the stock counts.
+The `/api/shop/checkout` function creates a Square payment link for one variation.
+Square takes the price from the catalogue, so the browser cannot change it.
+After payment, Square returns the buyer to `/shop?checkout=complete`.
+When the API fails, the page links to the existing Etsy shop.
 The page uses noindex and stays out of the sitemap until the shop is ready.
+
+Set these environment variables in Netlify, or in a local `.env` file for `npm run dev:netlify`:
+
+- `SQUARE_ACCESS_TOKEN`: the access token of the Square application.
+- `SQUARE_LOCATION_ID`: the ID of the Square location that sells online.
+- `SQUARE_ENVIRONMENT`: `sandbox` or `production`. The default is `sandbox`.
+
+Square checkout does not hold stock while a buyer pays.
+Thus 2 buyers can pay for the last ball at the same time.
+The shop owner refunds one of the buyers manually.
+A timed hold can remove this risk, but the user chose not to build it.
+The hold needs storage for the holds, a scheduled function that deletes expired payment links, and a Square webhook.
+
+Do not commit the access token.
+Use the sandbox token and location in deploy previews.
 
 ## Order requests
 

@@ -10,8 +10,8 @@ Alternatives 4 and 5 (Stripe and Square) need a small set of functions for check
 Use a service for checkout, payment validation, stock enforcement, and order records.
 Keep customisation outside this release.
 This document compares alternatives; it does not authorise a subscription or implementation.
-No provider is selected.
-Wait for approval before implementing any option.
+The user selected Square on 19 December 2026.
+This document keeps the earlier comparison for reference.
 
 Prices for alternatives 1-3 were checked on 14 October 2026.
 Square prices were checked on 19 December 2026.
