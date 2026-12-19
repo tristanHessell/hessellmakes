@@ -71,9 +71,6 @@ describe('App', () => {
     fireEvent.click(shopLink);
     expect(window.location.pathname).toBe('/shop');
     expect(screen.getByRole('heading', { name: 'Shop' })).toBeVisible();
-    expect(
-      screen.queryByRole('heading', { name: 'The pre-made collection' }),
-    ).not.toBeInTheDocument();
   });
 
   it('navigates to the Portfolio and About pages via the hamburger menu', async () => {

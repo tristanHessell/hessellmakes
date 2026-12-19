@@ -113,9 +113,13 @@ A visitor reaches this page only through the URL.
 
 ### Shop
 
-- Keep the hidden pre-made collection code for later work.
-- Do not select or implement a shop provider without approval from the user.
-  Use `docs/shop-alternatives-plan.md` to compare providers.
+- The shop uses Square.
+  Do not change the shop provider without approval from the user.
+- Keep the Square access token on the server.
+  Do not send a price from the browser to the checkout.
+- The checkout does not hold stock, so an oversell is possible.
+  The user accepted this risk.
+  Do not add a stock hold without approval from the user.
 - Custom requests use the `/order` page.
 
 ### Styling and theme
