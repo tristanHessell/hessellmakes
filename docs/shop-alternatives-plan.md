@@ -3,14 +3,19 @@
 ## Goal and Constraints
 
 Sell pre-made balls through the existing React and Vite website.
-Do not implement or operate a backend, database, serverless function, or webhook receiver.
+Do not operate a separate application server or database.
+The site has Netlify Functions in `netlify/functions/` under `/api/`.
+Alternatives 1-3 do not need them.
+Alternatives 4 and 5 (Stripe and Square) need a small set of functions for checkout creation and webhooks.
 Use a service for checkout, payment validation, stock enforcement, and order records.
 Keep customisation outside this release.
 This document compares alternatives; it does not authorise a subscription or implementation.
 No provider is selected.
 Wait for approval before implementing any option.
 
-Prices were checked on 14 October 2026.
+Prices for alternatives 1-3 were checked on 14 October 2026.
+Square prices were checked on 19 December 2026.
+Stripe prices use the 14 October 2026 figures.
 Assume an Australian merchant who sells in AUD.
 Recheck the account's offer before purchase.
 The comparison excludes introductory discounts.
@@ -29,9 +34,16 @@ Choose Snipcart if low initial subscription costs and the existing product-card 
 Accept code-based catalogue maintenance and a commission that increases with revenue.
 It is the weakest fit for frequent one-off stock changes without backend access.
 
+Choose Stripe if the lowest fees and the best hosted checkout are the priorities.
+Accept 2-3 extra development days for Netlify Functions and a sold-item store.
+
+Choose Square if sales at markets or stalls are also planned.
+One catalogue and stock count can then serve in-person and online sales.
+Accept a higher online processing fee.
+
 These recommendations are engineering judgements, not provider guarantees.
 Select one provider.
-Do not build a three-provider abstraction before making that decision.
+Do not build a multi-provider abstraction before making that decision.
 
 ## Cost Comparison
 
@@ -40,8 +52,10 @@ Do not build a three-provider abstraction before making that decision.
 | Shopify Basic | AUD 56/month; AUD 42/month equivalent with annual billing, AUD 504/year | No extra third-party transaction fee with Shopify Payments; Basic lists 2% when a third-party payment provider applies | Shopify Payments: standard online cards 1.7% + AUD 0.30; Amex 2.9% + AUD 0.30; international cards 3.5% + AUD 0.30 |
 | Ecwid Venture | AUD 49/month; AUD 40/month equivalent with annual billing, AUD 480/year | Ecwid charges 0%                                                                                                       | Example: Stripe Australia charges 1.65% + AUD 0.30 for domestic cards; 3.5% + AUD 0.30 for international cards     |
 | Snipcart      | Minimum USD 20/month for live use                                       | 2% of monthly sales replaces the minimum above USD 1,000/month; do not add both                                        | Stripe fees apply separately, at the rates above                                                                   |
+| Stripe        | None                                                                    | None                                                                                                                   | 1.65% + AUD 0.30 for domestic cards; 3.5% + AUD 0.30 for international cards                                       |
+| Square        | None on the free plan                                                   | None                                                                                                                   | 2.2% for online payments and Payment Links; extra 1.5% for cards issued outside Australia; in-person taps 1.9%     |
 
-Sources: [Shopify Australian pricing](https://www.shopify.com/au/pricing), [Ecwid AUD subscription prices](https://support.ecwid.com/hc/en-us/articles/25122701806108-Changes-to-the-Ecwid-plan-pricing-after-March-2-2026), [Ecwid transaction fees](https://www.ecwid.com/pricing), [Snipcart pricing](https://snipcart.com/pricing), and [Stripe Australian pricing](https://stripe.com/au/pricing).
+Sources: [Shopify Australian pricing](https://www.shopify.com/au/pricing), [Ecwid AUD subscription prices](https://support.ecwid.com/hc/en-us/articles/25122701806108-Changes-to-the-Ecwid-plan-pricing-after-March-2-2026), [Ecwid transaction fees](https://www.ecwid.com/pricing), [Snipcart pricing](https://snipcart.com/pricing), [Stripe Australian pricing](https://stripe.com/au/pricing), [Square Australian fees](https://squareup.com/au/en/payments/our-fees), and [Square fee help article](https://squareup.com/help/au/en/article/5068-what-are-square-s-fees).
 
 Ecwid Starter is not the baseline because product inventory tracking starts with Venture.
 Venture supports 100 products.
@@ -69,13 +83,18 @@ Shipping and tax collected at checkout can increase R.
 - Shopify: `56 + 0.017 * R + 0.30 * N`.
 - Ecwid with Stripe: `49 + 0.0165 * R + 0.30 * N`.
 - Snipcart with Stripe: approximately `max(30, 0.02 * R) + 0.0165 * R + 0.30 * N`.
+- Stripe direct: `0.0165 * R + 0.30 * N`.
+- Square direct: `0.022 * R`.
 
-| Monthly payment amount | Payments | Shopify Basic | Ecwid Venture + Stripe | Snipcart + Stripe |
-| ---------------------- | -------- | ------------- | ---------------------- | ----------------- |
-| AUD 0                  | 0        | AUD 56.00     | AUD 49.00              | AUD 30.00         |
-| AUD 500                | 2        | AUD 65.10     | AUD 57.85              | AUD 38.85         |
-| AUD 2,000              | 8        | AUD 92.40     | AUD 84.40              | AUD 75.40         |
-| AUD 10,000             | 40       | AUD 238.00    | AUD 226.00             | AUD 377.00        |
+| Monthly payment amount | Payments | Shopify Basic | Ecwid Venture + Stripe | Snipcart + Stripe | Stripe direct | Square direct |
+| ---------------------- | -------- | ------------- | ---------------------- | ----------------- | ------------- | ------------- |
+| AUD 0                  | 0        | AUD 56.00     | AUD 49.00              | AUD 30.00         | AUD 0.00      | AUD 0.00      |
+| AUD 500                | 2        | AUD 65.10     | AUD 57.85              | AUD 38.85         | AUD 8.85      | AUD 11.00     |
+| AUD 2,000              | 8        | AUD 92.40     | AUD 84.40              | AUD 75.40         | AUD 35.40     | AUD 44.00     |
+| AUD 10,000             | 40       | AUD 238.00    | AUD 226.00             | AUD 377.00        | AUD 177.00    | AUD 220.00    |
+
+Stripe direct and Square direct exclude development time and the cost of order administration.
+At AUD 250 per order, Square costs about AUD 1.08 more per order than Stripe.
 
 Annual billing reduces the illustrated Shopify cost by AUD 14/month and the Ecwid cost by AUD 9/month.
 It requires the annual commitment shown above.
@@ -216,6 +235,119 @@ Prices and catalogue content need code changes and a deployment unless a hosted 
 That service would introduce another account, integration, and possible cost.
 Keep it outside the initial comparison.
 
+## Alternative 4: Stripe Direct
+
+### Stripe Interface
+
+Keep the existing React product grid and product details.
+A buy button calls a Netlify Function at `/api/checkout`.
+The function creates a Stripe Checkout Session from server-side prices.
+Redirect the customer to Stripe's hosted checkout page.
+A second function at `/api/stripe-webhook` receives the `checkout.session.completed` event.
+Manage payments and refunds in the Stripe dashboard.
+
+Keep the Stripe secret key and webhook signing secret in Netlify environment variables only.
+Do not send prices from the browser to the checkout function.
+Verify the signature of each webhook request.
+See [Stripe Checkout](https://docs.stripe.com/payments/checkout) and [Stripe webhooks](https://docs.stripe.com/webhooks).
+
+Stripe does not track stock.
+Each ball is unique, so the site must prevent two sales of the same ball.
+Store the sold state, for example in Netlify Blobs.
+Reserve the ball when the checkout function creates a session.
+Set a short session expiry and release the reservation on `checkout.session.expired`.
+Mark the ball sold from the webhook.
+
+A manual release without functions is possible with Stripe Payment Links.
+Create one link for each ball.
+Deactivate the link by hand after each sale.
+Accept the oversell risk in this approach.
+
+### Stripe Pros and Cons
+
+Pros:
+
+- Stripe has the lowest processing fees in this comparison and no monthly fee.
+- The hosted checkout is accessible and supports wallets, Link, and buy-now-pay-later methods.
+- Card details never reach site code.
+- The TypeScript SDK and documentation are the strongest in this comparison.
+- The site keeps full control of the React shop interface.
+
+Cons:
+
+- The site must implement stock reservation and sold-out state.
+- Stripe has no order fulfilment dashboard.
+  Shipping status and packing records stay outside Stripe.
+- The backend must handle webhook retries, signature checks, and tests.
+- Catalogue data lives in code or the Stripe dashboard, not a store admin.
+
+### Stripe Implementation
+
+1. Create and verify the Stripe account; configure AUD, payouts, and policies.
+2. Create one product and price for each ball, or keep prices in server-side code.
+3. Add `netlify/functions/checkout.ts` and `netlify/functions/stripe-webhook.ts`.
+4. Add a sold-item store and expose sold state to the React grid.
+5. Collect the shipping address and shipping rate in Checkout.
+6. Add success and cancel pages; treat the success redirect as navigation only.
+7. Test with Stripe test mode and the Stripe CLI webhook forwarder.
+
+Estimate 4-6 development days.
+Catalogue edits need a deployment if prices live in code.
+
+## Alternative 5: Square Direct
+
+### Square Interface
+
+Keep the existing React product grid and product details.
+A buy button calls a Netlify Function at `/api/checkout`.
+The function uses the Square Checkout API to create a payment link for a catalogue item.
+Redirect the customer to Square's hosted checkout page.
+Manage catalogue, stock, orders, and refunds in the Square Dashboard.
+
+Square's catalogue and inventory APIs track a stock count for each item.
+Set each unique ball to a stock count of one.
+The function checks the count before it creates a link.
+A webhook function can update the sold state after a payment.
+Keep the Square access token in Netlify environment variables only.
+See [Square Checkout API](https://developer.squareup.com/docs/checkout-api) and [Square Inventory API](https://developer.squareup.com/docs/inventory-api/what-it-does).
+
+A manual release without functions is possible with Square Payment Links or Square Online.
+Square Online is a separate hosted store.
+It does not use the React shop interface.
+
+### Square Pros and Cons
+
+Pros:
+
+- Square has no monthly fee on the free plan.
+- Inventory tracking is built in, so stock rules need less custom code.
+- The Square Dashboard and mobile app give order and fulfilment records.
+- One catalogue and stock count can serve market stalls and the website.
+  This is the strongest reason to choose Square.
+
+Cons:
+
+- Online payments cost 2.2%, against 1.65% + AUD 0.30 for Stripe.
+  International cards add 1.5%.
+- The developer tools and documentation are weaker than Stripe's.
+- The hosted checkout has fewer payment methods and less branding control.
+- The Web Payments SDK puts card fields in site code.
+  That option needs more interface and accessibility tests.
+- A custom React shop still needs Netlify Functions for the access token.
+
+### Square Implementation
+
+1. Create and verify the Square account; configure AUD, payouts, and policies.
+2. Add each ball to the Square catalogue with a stock count of one.
+3. Add `netlify/functions/checkout.ts` to check stock and create a payment link.
+4. Add `netlify/functions/square-webhook.ts` to record payments and sold state.
+5. Fetch the catalogue and stock state for the React grid through a function.
+6. Configure shipping and pickup options in Square.
+7. Test with the Square sandbox, including two buyers of the same ball.
+
+Estimate 3-5 development days.
+Catalogue edits do not need a site deployment if the grid reads the Square catalogue.
+
 ## Common Risks and Launch Gates
 
 Do not use gallery photographs as proof of current stock.
@@ -238,11 +370,11 @@ Confirm the canonical domain before configuring allowed domains, checkout links,
 
 ## Implementation Checklist After Selection
 
-- [ ] **SHOP: Integrate the selected service without a custom backend**
+- [ ] **SHOP: Integrate the selected service**
   - **Description:** Enable sales of pre-made balls through provider-managed checkout.
   - **Scope:**
     - **In scope:** `@src/pages/Shop.tsx`, its styles and tests, one provider integration, configuration, and launch documentation.
-    - **Out of scope:** Custom orders, user-owned servers, database administration, private browser credentials, and automated marketplace synchronisation.
+    - **Out of scope:** Custom orders, user-owned servers, database administration, functions beyond the selected provider's needs, private browser credentials, and automated marketplace synchronisation.
   - **Implementation Tasks:**
     - [ ] **Decide:** Confirm provider, billing term, expected revenue, order value, and catalogue size.
     - [ ] **Confirm:** Check Australian account eligibility, current fees, stock rules, shipping support, and payout timing.
