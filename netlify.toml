@@ -1,0 +1,16 @@
+# Netlify build settings for the site and the backend functions.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+# Settings for `npm run dev:netlify`.
+# Netlify Dev starts Vite and serves the site and the functions on port 8888.
+[dev]
+  command = "npm run dev"
+  targetPort = 5173
+  port = 8888
+  framework = "#custom"

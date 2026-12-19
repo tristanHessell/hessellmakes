@@ -153,3 +153,12 @@ A visitor reaches this page only through the URL.
 - Keep `eslint-config-prettier` as the last entry in `eslint.config.js`.
 - To change the Node version, edit only `.nvmrc`.
 - Write each Markdown sentence on a separate line.
+- The `overrides` in `package.json` fix audit vulnerabilities in transitive dependencies.
+  The parent packages, for example `netlify-cli` and `markdownlint-cli2`, do not accept the fixed versions.
+  Remove an override when its parent package depends on a fixed version.
+
+### Backend
+
+- Write the backend as Netlify Functions in TypeScript in `netlify/functions/`.
+- Set a `config.path` under `/api/` for each function.
+  A function path takes precedence over the SPA fallback in `public/_redirects`.

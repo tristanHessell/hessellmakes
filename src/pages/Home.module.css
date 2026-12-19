@@ -86,36 +86,6 @@
   }
 }
 
-.features {
-  display: grid;
-  grid-template-columns: repeat(
-    auto-fit,
-    [feature-start] minmax(220px, 1fr) [feature-end]
-  );
-  gap: 1.5rem;
-  max-width: 1000px;
-  margin: 0 auto;
-  padding: 2rem;
-}
-
-.featureCard {
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  padding: 1.5rem;
-}
-
-.featureCard h2 {
-  color: var(--color-heading);
-  margin: 0 0 0.5rem;
-  font-size: 1.125rem;
-}
-
-.featureCard p {
-  color: var(--color-text-muted);
-  margin: 0;
-}
-
 /* Phone-sized screens: tighten up section padding and CTA width. */
 @media (width <= 640px) {
   .heroContent {
@@ -133,9 +103,5 @@
 
   .cta {
     text-align: center;
-  }
-
-  .features {
-    padding: 1.25rem;
   }
 }

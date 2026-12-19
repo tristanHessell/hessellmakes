@@ -5,24 +5,6 @@ import { siteRoutes } from '../siteRoutes';
 import landing from '../assets/landing.webp';
 import styles from './Home.module.css';
 
-const features = [
-  {
-    title: 'Craftsmanship',
-    description:
-      'Every piece is made by hand, with an eye for detail that mass production leaves behind.',
-  },
-  {
-    title: 'Heritage',
-    description:
-      'Techniques and materials chosen for how well they age, not just how they look on day one.',
-  },
-  {
-    title: 'Quality',
-    description:
-      'Built to be used, not just displayed - durable materials matched to durable design.',
-  },
-];
-
 export function Home() {
   useSeo({
     noindex: !siteRoutes.home.indexable,
@@ -61,15 +43,6 @@ export function Home() {
             </Link>
           </div>
         </div>
-      </section>
-
-      <section className={styles.features}>
-        {features.map((feature) => (
-          <article className={styles.featureCard} key={feature.title}>
-            <h2>{feature.title}</h2>
-            <p>{feature.description}</p>
-          </article>
-        ))}
       </section>
     </>
   );
