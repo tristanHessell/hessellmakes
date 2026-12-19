@@ -9,6 +9,7 @@ import { AppLayout } from './components/AppLayout';
 import { Home } from './pages/Home';
 import { Portfolio } from './pages/Portfolio';
 import { Shop } from './pages/Shop';
+import { Shop2 } from './pages/Shop2';
 import { About } from './pages/About';
 import { Design } from './pages/Design';
 import { Order } from './pages/Order';
@@ -20,6 +21,7 @@ const pages: Record<SitePage, ComponentType> = {
   home: Home,
   portfolio: Portfolio,
   shop: Shop,
+  shop2: Shop2,
   about: About,
   design: Design,
   order: Order,
