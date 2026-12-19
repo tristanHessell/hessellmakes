@@ -7,8 +7,8 @@ Do not implement or operate a backend, database, serverless function, or webhook
 Use a service for checkout, payment validation, stock enforcement, and order records.
 Keep customisation outside this release.
 This document compares alternatives; it does not authorise a subscription or implementation.
-No provider is selected.
-Wait for approval before implementing any option.
+The user selected Square on 19 December 2026.
+This document keeps the earlier comparison for reference.
 
 Prices were checked on 14 October 2026.
 Assume an Australian merchant who sells in AUD.
