@@ -21,45 +21,51 @@ Each other page uses a direct path, for example `/portfolio` or `/about`.
 
 ## Shop
 
-The [shop alternatives plan](docs/shop-alternatives-plan.md) compares providers for sales of pre-made balls.
-The [image CDN plan](docs/image-cdn-plan.md) covers Netlify delivery and image formats for the web.
-No provider is selected.
+The Shop page sells pre-made balls through Stripe Checkout.
+The Netlify Functions read the products and the stock from Stripe.
 The Shop page does not sell custom orders.
-The initial Shop page works without a shop provider account.
-The collection preview and product details remain in the code but are hidden while the shop is unfinished.
-Remove the collection section's `hidden` attribute in `src/pages/Shop.tsx` to restore it.
-It does not accept payments.
-The page links to the existing Etsy shop for current stock.
 The page uses noindex and stays out of the sitemap until the shop is ready.
 
-## Order requests
+### How the stock stays correct
 
-The direct-only `/order` page collects custom ball enquiries.
-Netlify Forms receives submissions and optional image or PDF attachments.
-Configure an email notification in the Netlify site settings before publishing.
+1. A visitor selects "Buy now".
+   The checkout function reserves 1 unit for 31 minutes and creates a Checkout Session.
+2. Other visitors cannot reserve a unit that a reservation holds.
+3. Stripe sends a webhook event when the session completes or expires.
+4. A paid session decreases the `stock` metadata of the Stripe product by 1.
+   An expired session ends its reservation.
+5. A visitor who cancels the checkout returns to the Shop page.
+   The page ends the reservation at once.
 
-## Requirements
+Netlify Blobs keeps the reservations.
+A lock for each ball stops 2 functions changing the same ball at the same time.
 
-- Node.js, version 18 or a later version.
-  The file `.nvmrc` pins the exact version used by CI and by local development - see Install below.
-- npm
+### Stripe setup
 
-## Install
+1. Create a product for each ball in the Stripe Dashboard.
+   Give it a one-off default price.
+2. Add the `ball_id` metadata.
+   Use the `id` of the ball in `src/data/soccerBalls.ts`.
+3. Add the `stock` metadata with the quantity on hand.
+   A product with no `stock` metadata has a stock of 1.
+4. Add a webhook endpoint for `https://<site>/api/stripe/webhook`.
+   Select these events:
+   - `checkout.session.completed`
+   - `checkout.session.expired`
+   - `checkout.session.async_payment_succeeded`
+   - `checkout.session.async_payment_failed`
+5. Set these environment variables in Netlify:
 
-If you use [nvm](https://github.com/nvm-sh/nvm), switch to the pinned Node version first:
+| Variable                  | Value                                                         |
+| ------------------------- | ------------------------------------------------------------- |
+| `STRIPE_SECRET_KEY`       | The secret key or a restricted key of the Stripe account      |
+| `STRIPE_WEBHOOK_SECRET`   | The signing secret of the webhook endpoint                    |
+| `SHOP_SHIPPING_COUNTRIES` | Optional. Comma-separated country codes. The default is `AU`. |
+| `SHOP_SHIPPING_RATE_IDS`  | Optional. Comma-separated Stripe shipping rate IDs.           |
 
-```bash
-nvm use
-```
-
-If you do not have that version yet, run `nvm install` first.
-This command reads the file `.nvmrc`, so local development always matches the Node version GitHub Actions uses, set in [.github/workflows/validate.yml](.github/workflows/validate.yml).
-
-Then install the dependencies:
-
-```bash
-npm install
-```
+A restricted key needs write access to Products and Checkout Sessions.
+To restock a ball, increase its `stock` metadata.
+To stop a sale, archive the product or set `stock` to 0.
 
 ## Run locally
 

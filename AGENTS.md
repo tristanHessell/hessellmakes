@@ -113,9 +113,14 @@ A visitor reaches this page only through the URL.
 
 ### Shop
 
-- Keep the hidden pre-made collection code for later work.
-- Do not select or implement a shop provider without approval from the user.
-  Use `docs/shop-alternatives-plan.md` to compare providers.
+- The user selected Stripe as the shop provider.
+  Stripe Checkout takes the payment.
+- Stripe products are the source of truth for prices and stock.
+  The `ball_id` and `stock` metadata link a product to a ball.
+- Change the stock of a ball only inside `StockStore.update`.
+  The lock in the update stops oversells and lost updates.
+- Do not trust a price or a stock value from the browser.
+- Do not change the shop provider without approval from the user.
 - Custom requests use the `/order` page.
 
 ### Styling and theme

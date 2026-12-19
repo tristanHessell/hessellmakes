@@ -139,11 +139,15 @@
   cursor: pointer;
 }
 
-.purchaseButton {
+.page .purchaseButton {
+  display: block;
+  box-sizing: border-box;
   width: 100%;
-  border-color: var(--color-border);
-  color: var(--color-text-muted);
-  cursor: not-allowed;
+  background-color: var(--color-primary);
+  color: var(--color-primary-text);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
 }
 
 .dialog {
@@ -204,6 +208,10 @@
 }
 
 @media (hover: hover) {
+  .page .purchaseButton:hover {
+    opacity: 0.9;
+  }
+
   .secondaryButton:hover,
   .closeButton:hover {
     background-color: var(--color-surface-strong);
@@ -224,4 +232,26 @@
     gap: 1.25rem;
     padding: 3rem 1.25rem 1.25rem;
   }
+}
+
+.notice {
+  margin: 0 0 1.5rem;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background-color: var(--color-surface-strong);
+}
+
+.loading {
+  color: var(--color-text-muted);
+}
+
+.reserved {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.page .purchaseButton:disabled {
+  cursor: progress;
+  opacity: 0.7;
 }

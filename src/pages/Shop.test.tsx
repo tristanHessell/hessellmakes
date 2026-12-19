@@ -1,45 +1,65 @@
-import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { Shop } from './Shop';
 import { soccerBalls } from '../data/soccerBalls';
+import type { ShopProduct } from '../api/types';
 import { expectNoA11yViolations } from '../testUtils/a11y';
+import { redirectTo } from '../api/redirect';
 
-function renderCollectionPreview() {
-  const result = render(<Shop />);
-  // Keep coverage for the retained collection while it is hidden from visitors.
-  screen
-    .getByRole('heading', {
-      name: 'The pre-made collection',
-      hidden: true,
-    })
-    .closest('section')!.hidden = false;
-  return result;
+vi.mock('../api/redirect', () => ({ redirectTo: vi.fn() }));
+
+const [first, second] = soccerBalls;
+
+const products: ShopProduct[] = [
+  { ballId: first.id, unitAmount: 25000, currency: 'aud', status: 'available' },
+  { ballId: second.id, unitAmount: 32050, currency: 'aud', status: 'reserved' },
+  {
+    ballId: 'unknown-ball',
+    unitAmount: 100,
+    currency: 'aud',
+    status: 'available',
+  },
+];
+
+type Handler = (
+  url: string,
+  init?: RequestInit,
+) => Response | Promise<Response>;
+
+function mockApi(handler: Handler) {
+  return vi
+    .spyOn(window, 'fetch')
+    .mockImplementation((input, init) =>
+      Promise.resolve(handler(String(input), init)),
+    );
+}
+
+function productsHandler(list: ShopProduct[]): Handler {
+  return (url) =>
+    url === '/api/shop/products'
+      ? Response.json({ products: list })
+      : new Response(null, { status: 404 });
+}
+
+function renderShop(path = '/shop') {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <Shop />
+    </MemoryRouter>,
+  );
 }
 
 describe('Shop', () => {
-  it('hides the retained collection and keeps the launch notice visible', () => {
-    render(<Shop />);
-    expect(screen.getByRole('heading', { name: 'Shop' })).toBeInTheDocument();
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('shows the Etsy notice when nothing is for sale', async () => {
+    mockApi(productsHandler([]));
+    renderShop();
     expect(
-      screen.getByRole('heading', {
-        name: 'The pre-made collection',
-        hidden: true,
-      }),
-    ).not.toBeVisible();
-    for (const ball of soccerBalls) {
-      expect(
-        screen.getByRole('heading', { name: ball.name, hidden: true }),
-      ).not.toBeVisible();
-      expect(
-        screen.getByRole('img', { name: ball.imageAlt, hidden: true }),
-      ).not.toBeVisible();
-    }
-    expect(
-      screen.queryByRole('button', { name: /view /i }),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByRole('form')).not.toBeInTheDocument();
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
-    expect(screen.getByText('Online ordering is coming soon.')).toBeVisible();
+      await screen.findByText('Nothing is for sale online right now.'),
+    ).toBeVisible();
     expect(screen.getByRole('link', { name: /Visit Etsy/ })).toHaveAttribute(
       'href',
       'https://www.etsy.com/au/shop/Hessellmakes',
@@ -50,57 +70,144 @@ describe('Shop', () => {
     );
   });
 
-  it('opens product details with checkout disabled until the shop is connected', () => {
-    renderCollectionPreview();
-    const ball = soccerBalls[1];
-    const opener = screen.getByRole('button', { name: `View ${ball.name}` });
+  it('shows the Etsy notice when the API fails', async () => {
+    mockApi(() => new Response(null, { status: 502 }));
+    renderShop();
+    expect(
+      await screen.findByText('The shop could not be loaded right now.'),
+    ).toBeVisible();
+  });
+
+  it('lists the known balls with live prices and status', async () => {
+    mockApi(productsHandler(products));
+    renderShop();
+    expect(
+      await screen.findByRole('heading', { name: 'For sale now' }),
+    ).toBeVisible();
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByText('$250')).toBeVisible();
+    expect(screen.getByText(/\$320\.50/)).toBeVisible();
+    expect(screen.getByText(/In someone’s cart/)).toBeVisible();
+  });
+
+  it('starts a Stripe checkout for the selected ball', async () => {
+    const fetchSpy = mockApi((url, init) =>
+      url === '/api/shop/checkout'
+        ? Response.json({ url: 'https://checkout.stripe.com/c/pay/cs_test_1' })
+        : productsHandler(products)(url, init),
+    );
+    renderShop();
+    const opener = await screen.findByRole('button', {
+      name: `View ${first.name}`,
+    });
     opener.focus();
     fireEvent.click(opener);
-    const dialog = screen.getByRole('dialog', { name: ball.name });
-    expect(
-      within(dialog).getByRole('img', { name: ball.imageAlt }),
-    ).toBeVisible();
-    expect(
-      within(dialog).getByRole('button', { name: 'Buy online' }),
-    ).toBeDisabled();
-    expect(
-      within(dialog).getByText(
-        /availability for this ball has not been confirmed/i,
+    const dialog = screen.getByRole('dialog', { name: first.name });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Buy now' }));
+    await vi.waitFor(() =>
+      expect(redirectTo).toHaveBeenCalledWith(
+        'https://checkout.stripe.com/c/pay/cs_test_1',
       ),
-    ).toBeVisible();
+    );
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/api/shop/checkout',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ ballId: first.id }),
+      }),
+    );
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(opener).toHaveFocus();
+  });
+
+  it('explains when another visitor holds the ball', async () => {
+    mockApi((url, init) =>
+      url === '/api/shop/checkout'
+        ? Response.json({ error: 'reserved' }, { status: 409 })
+        : productsHandler(products)(url, init),
+    );
+    renderShop();
+    fireEvent.click(
+      await screen.findByRole('button', { name: `View ${second.name}` }),
+    );
+    const dialog = screen.getByRole('dialog', { name: second.name });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Buy now' }));
     expect(
-      screen.getByRole('button', { name: `View ${ball.name}` }),
-    ).toHaveFocus();
+      await within(dialog).findByText(
+        /someone else is checking out this ball/i,
+      ),
+    ).toBeVisible();
   });
 
-  it('closes on a backdrop click and shows the next selected ball', () => {
-    renderCollectionPreview();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'View Triple Truchet Tile' }),
+  it('explains when the ball has just sold', async () => {
+    mockApi((url, init) =>
+      url === '/api/shop/checkout'
+        ? Response.json({ error: 'sold_out' }, { status: 409 })
+        : productsHandler(products)(url, init),
     );
+    renderShop();
     fireEvent.click(
-      screen.getByRole('dialog', { name: 'Triple Truchet Tile' }),
+      await screen.findByRole('button', { name: `View ${first.name}` }),
     );
+    const dialog = screen.getByRole('dialog', { name: first.name });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Buy now' }));
+    expect(
+      await within(dialog).findByText('Sorry, this ball has just sold.'),
+    ).toBeVisible();
+  });
+
+  it('thanks the visitor after a successful checkout', async () => {
+    mockApi(productsHandler([]));
+    renderShop('/shop?checkout=success');
+    expect(await screen.findByText(/thank you for your order/i)).toBeVisible();
+  });
+
+  it('releases the reservation after a cancelled checkout', async () => {
+    const fetchSpy = mockApi((url, init) =>
+      url === '/api/shop/release'
+        ? Response.json({ released: true })
+        : productsHandler(products)(url, init),
+    );
+    renderShop('/shop?checkout=cancelled&session_id=cs_test_9');
+    expect(await screen.findByText(/checkout was cancelled/i)).toBeVisible();
+    await vi.waitFor(() =>
+      expect(fetchSpy).toHaveBeenCalledWith(
+        '/api/shop/release',
+        expect.objectContaining({
+          body: JSON.stringify({ sessionId: 'cs_test_9' }),
+        }),
+      ),
+    );
+  });
+
+  it('closes on a backdrop click and shows the next selected ball', async () => {
+    mockApi(productsHandler(products));
+    renderShop();
+    fireEvent.click(
+      await screen.findByRole('button', { name: `View ${first.name}` }),
+    );
+    fireEvent.click(screen.getByRole('dialog', { name: first.name }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'View SK100' }));
-    expect(screen.getByRole('dialog', { name: 'SK100' })).toBeVisible();
+    fireEvent.click(
+      screen.getByRole('button', { name: `View ${second.name}` }),
+    );
+    expect(screen.getByRole('dialog', { name: second.name })).toBeVisible();
   });
 
-  it('has no accessibility violations in the collection or product details', async () => {
-    const { container } = render(<Shop />);
+  it('has no accessibility violations in each state', async () => {
+    mockApi(productsHandler([]));
+    const empty = renderShop();
+    await screen.findByText('Nothing is for sale online right now.');
+    await expectNoA11yViolations(empty.container);
+    empty.unmount();
+
+    vi.restoreAllMocks();
+    mockApi(productsHandler(products));
+    const { container } = renderShop();
+    await screen.findByRole('heading', { name: 'For sale now' });
     await expectNoA11yViolations(container);
-    screen
-      .getByRole('heading', {
-        name: 'The pre-made collection',
-        hidden: true,
-      })
-      .closest('section')!.hidden = false;
-    await expectNoA11yViolations(container);
-    fireEvent.click(
-      screen.getByRole('button', { name: 'View Triple Truchet Tile' }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: `View ${first.name}` }));
     await expectNoA11yViolations(container);
   });
 });

@@ -25,11 +25,13 @@
     "dev:netlify": "netlify dev"
   },
   "dependencies": {
+    "@netlify/blobs": "11.1.15",
     "clsx": "2.1.1",
     "lucide-react": "1.57.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "react-router-dom": "7.18.7"
+    "react-router-dom": "7.18.7",
+    "stripe": "23.4.0"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
