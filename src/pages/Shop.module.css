@@ -141,42 +141,9 @@
 
 .purchaseButton {
   width: 100%;
-  background-color: var(--color-primary);
-  color: var(--color-bg);
-  cursor: pointer;
-}
-
-.purchaseButton:disabled {
   border-color: var(--color-border);
-  background-color: transparent;
   color: var(--color-text-muted);
   cursor: not-allowed;
-}
-
-.notice {
-  padding: 1rem;
-  margin: 0 0 1rem;
-  border: 1px solid var(--color-primary);
-  border-radius: var(--radius);
-}
-
-.optionLabel {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-  margin-bottom: 1rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.select {
-  min-height: 44px;
-  padding: 0.5rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background-color: var(--color-bg);
-  color: var(--color-text);
-  font: inherit;
 }
 
 .dialog {

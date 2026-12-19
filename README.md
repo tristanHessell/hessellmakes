@@ -21,18 +21,20 @@ Each other page uses a direct path, for example `/portfolio` or `/about`.
 
 ## Shop
 
-The Shop page sells pre-made balls through [Square](https://developer.squareup.com).
+The Shop 2 page at `/shop2` sells pre-made balls through [Square](https://developer.squareup.com).
+The Shop 2 page is a test page.
+It replaces the Shop page after the Square integration passes the tests.
 The [shop alternatives plan](docs/shop-alternatives-plan.md) compares the providers that were considered.
 The [image CDN plan](docs/image-cdn-plan.md) covers Netlify delivery and image formats for the web.
-The Shop page does not sell custom orders.
+The Shop 2 page does not sell custom orders.
 
 The Square catalogue is the source of products, prices, images, and stock.
 The `/api/shop/products` function reads the catalogue and the stock counts.
 The `/api/shop/checkout` function creates a Square payment link for one variation.
 Square takes the price from the catalogue, so the browser cannot change it.
-After payment, Square returns the buyer to `/shop?checkout=complete`.
+After payment, Square returns the buyer to `/shop2?checkout=complete`.
 When the API fails, the page links to the existing Etsy shop.
-The page uses noindex and stays out of the sitemap until the shop is ready.
+The page uses noindex and stays out of the sitemap and the navigation menu.
 
 Set these environment variables in Netlify, or in a local `.env` file for `npm run dev:netlify`:
 
@@ -255,7 +257,9 @@ This setup needs the SPA fallback rewrite rule described in [Deploying to a CDN]
   The iframe follows Instagram's reported content height, so scrolling stays on the dialog.
 - `/shop` - Shop, in `src/pages/Shop.tsx`.
   The collection preview remains hidden until it is ready.
-  Online purchasing remains unavailable until a shop provider is selected and connected.
+  Online purchasing remains unavailable until the Square integration moves from `/shop2`.
+- `/shop2` - Shop 2, in `src/pages/Shop2.tsx`.
+  This unlinked page tests the Square shop.
 - `/about` - About, in `src/pages/About.tsx`.
   This page has a founder blurb and a portrait.
   The portrait uses `src/assets/emily.webp` and keeps the photograph's original proportions.

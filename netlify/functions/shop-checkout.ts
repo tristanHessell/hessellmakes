@@ -50,7 +50,7 @@ export default async function shopCheckout(
           ],
         },
         checkout_options: {
-          redirect_url: `${origin}/shop?checkout=complete`,
+          redirect_url: `${origin}/shop2?checkout=complete`,
           ask_for_shipping_address: true,
         },
       },
