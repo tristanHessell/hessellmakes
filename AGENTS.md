@@ -113,9 +113,13 @@ A visitor reaches this page only through the URL.
 
 ### Shop
 
-- The user selected Stripe Payment Links as the shop provider.
-  Stripe hosts the checkout, so the site has no backend.
-- Put a ball on sale with an entry in `src/data/shopListings.ts`.
+- The user selected Stripe as the shop provider.
+  Stripe Checkout takes the payment.
+- Stripe products are the source of truth for prices and stock.
+  The `ball_id` and `stock` metadata link a product to a ball.
+- Change the stock of a ball only inside `StockStore.update`.
+  The lock in the update stops oversells and lost updates.
+- Do not trust a price or a stock value from the browser.
 - Do not change the shop provider without approval from the user.
 - Custom requests use the `/order` page.
 

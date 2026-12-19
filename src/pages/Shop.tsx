@@ -1,40 +1,119 @@
-import { useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
-  formatAud,
-  resolveShopItems,
-  shopListings,
-  type ShopItem,
-  type ShopListing,
-} from '../data/shopListings';
+  checkoutUnavailableReason,
+  getShopProducts,
+  releaseCheckout,
+  startCheckout,
+} from '../api/client';
+import { redirectTo } from '../api/redirect';
+import type { ShopProduct } from '../api/types';
+import { soccerBalls, type SoccerBallProduct } from '../data/soccerBalls';
 import { useSeo } from '../hooks/useSeo';
 import { siteRoutes } from '../siteRoutes';
 import { ExternalLink } from '../components/ExternalLink';
 import styles from './Shop.module.css';
 
-interface ShopProps {
-  listings?: ShopListing[];
+interface ShopItem extends ShopProduct {
+  ball: SoccerBallProduct;
 }
 
-export function Shop({ listings = shopListings }: ShopProps) {
-  const items = resolveShopItems(listings);
+type LoadState =
+  | { status: 'loading' }
+  | { status: 'error' }
+  | { status: 'ready'; items: ShopItem[] };
+
+type CheckoutState =
+  | { status: 'idle' }
+  | { status: 'starting' }
+  | { status: 'unavailable'; reason: 'sold_out' | 'reserved' }
+  | { status: 'error' };
+
+const ETSY_URL = 'https://www.etsy.com/au/shop/Hessellmakes';
+
+function formatPrice(unitAmount: number, currency: string) {
+  return new Intl.NumberFormat('en-AU', {
+    style: 'currency',
+    currency: currency.toUpperCase(),
+    minimumFractionDigits: unitAmount % 100 === 0 ? 0 : 2,
+  }).format(unitAmount / 100);
+}
+
+// Join the live stock from the API with the ball details on the site.
+function toItems(products: ShopProduct[]): ShopItem[] {
+  return products.flatMap((product) => {
+    const ball = soccerBalls.find((item) => item.id === product.ballId);
+    return ball ? [{ ...product, ball }] : [];
+  });
+}
+
+export function Shop() {
+  const [load, setLoad] = useState<LoadState>({ status: 'loading' });
+  const [reloadKey, setReloadKey] = useState(0);
   const [selectedItem, setSelectedItem] = useState<ShopItem | null>(null);
+  const [checkout, setCheckout] = useState<CheckoutState>({ status: 'idle' });
+  const [searchParams] = useSearchParams();
+  const checkoutResult = searchParams.get('checkout');
+  const cancelledSession = searchParams.get('session_id');
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useSeo({
     noindex: !siteRoutes.shop.indexable,
     title: 'Shop',
     description:
-      'Browse the pre-made leather soccer ball collection from HessellMakes, hand-stitched in Perth, Western Australia. Buy with secure checkout from Stripe, or shop current stock on Etsy.',
+      'Buy pre-made leather soccer balls from HessellMakes, hand-stitched in Perth, Western Australia.',
   });
+
+  // A visitor who leaves the Stripe page returns here.
+  // Release the reservation so another visitor can buy the ball.
+  useEffect(() => {
+    if (checkoutResult !== 'cancelled' || !cancelledSession) {
+      return;
+    }
+    releaseCheckout({ sessionId: cancelledSession })
+      .catch(() => undefined)
+      .finally(() => setReloadKey((key) => key + 1));
+  }, [checkoutResult, cancelledSession]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getShopProducts(controller.signal)
+      .then(({ products }) =>
+        setLoad({ status: 'ready', items: toItems(products) }),
+      )
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setLoad({ status: 'error' });
+        }
+      });
+    return () => controller.abort();
+  }, [reloadKey]);
 
   function openItem(item: ShopItem) {
     setSelectedItem(item);
+    setCheckout({ status: 'idle' });
     dialogRef.current?.showModal();
   }
 
   function handleBackdropClick(event: MouseEvent<HTMLDialogElement>) {
     if (event.target === dialogRef.current) {
       dialogRef.current?.close();
+    }
+  }
+
+  async function buy(item: ShopItem) {
+    setCheckout({ status: 'starting' });
+    try {
+      const { url } = await startCheckout({ ballId: item.ballId });
+      redirectTo(url);
+    } catch (error) {
+      const reason = checkoutUnavailableReason(error);
+      setCheckout(
+        reason ? { status: 'unavailable', reason } : { status: 'error' },
+      );
+      if (reason) {
+        setReloadKey((key) => key + 1);
+      }
     }
   }
 
@@ -48,26 +127,47 @@ export function Shop({ listings = shopListings }: ShopProps) {
         </p>
       </header>
 
-      {items.length === 0 ? (
+      {checkoutResult === 'success' && (
+        <p role="status" className={styles.notice}>
+          Thank you for your order! A receipt is on its way to your email.
+        </p>
+      )}
+      {checkoutResult === 'cancelled' && (
+        <p role="status" className={styles.notice}>
+          Your checkout was cancelled. You have not been charged.
+        </p>
+      )}
+
+      {load.status === 'loading' && (
+        <p role="status" className={styles.loading}>
+          Loading the shop…
+        </p>
+      )}
+
+      {(load.status === 'error' ||
+        (load.status === 'ready' && load.items.length === 0)) && (
         <div className={styles.availability}>
-          <strong>Nothing is for sale online right now.</strong>
+          <strong>
+            {load.status === 'error'
+              ? 'The shop could not be loaded right now.'
+              : 'Nothing is for sale online right now.'}
+          </strong>
           <span>Shop current stock on Etsy, or request a custom ball.</span>
-          <ExternalLink
-            href="https://www.etsy.com/au/shop/Hessellmakes"
-            label="Visit Etsy"
-          />
+          <ExternalLink href={ETSY_URL} label="Visit Etsy" />
         </div>
-      ) : (
+      )}
+
+      {load.status === 'ready' && load.items.length > 0 && (
         <section aria-labelledby="collection-heading">
           <div className={styles.sectionHeading}>
             <h2 id="collection-heading">For sale now</h2>
             <p>
-              Each ball is one of a kind. Checkout is handled securely by
-              Stripe.
+              Each ball is hand-made in small numbers. Checkout is handled
+              securely by Stripe.
             </p>
           </div>
           <ul className={styles.grid}>
-            {items.map((item) => (
+            {load.items.map((item) => (
               <li key={item.ballId} className={styles.product}>
                 <img
                   src={item.ball.imageSrc}
@@ -80,7 +180,15 @@ export function Shop({ listings = shopListings }: ShopProps) {
                   <p className={styles.eyebrow}>Hand-stitched leather</p>
                   <h3>{item.ball.name}</h3>
                   <p className={styles.description}>{item.ball.description}</p>
-                  <p className={styles.priceNote}>{formatAud(item.priceAud)}</p>
+                  <p className={styles.priceNote}>
+                    {formatPrice(item.unitAmount, item.currency)}
+                    {item.status === 'reserved' && (
+                      <span className={styles.reserved}>
+                        {' '}
+                        · In someone’s cart
+                      </span>
+                    )}
+                  </p>
                   <button
                     type="button"
                     className={styles.secondaryButton}
@@ -126,17 +234,32 @@ export function Shop({ listings = shopListings }: ShopProps) {
                 {selectedItem.ball.description}
               </p>
               <p className={styles.priceNote}>
-                {formatAud(selectedItem.priceAud)}
+                {formatPrice(selectedItem.unitAmount, selectedItem.currency)}
               </p>
-              <a
-                href={selectedItem.paymentLink}
+              <button
+                type="button"
                 className={styles.purchaseButton}
+                disabled={checkout.status === 'starting'}
                 aria-describedby="checkout-notice"
+                onClick={() => void buy(selectedItem)}
               >
-                Buy now
-              </a>
-              <p id="checkout-notice" className={styles.checkoutNotice}>
-                You will go to Stripe to pay securely. Prices are in AUD.
+                {checkout.status === 'starting'
+                  ? 'Opening checkout…'
+                  : 'Buy now'}
+              </button>
+              <p
+                id="checkout-notice"
+                className={styles.checkoutNotice}
+                role={checkout.status === 'idle' ? undefined : 'alert'}
+              >
+                {checkout.status === 'unavailable' &&
+                checkout.reason === 'sold_out'
+                  ? 'Sorry, this ball has just sold.'
+                  : checkout.status === 'unavailable'
+                    ? 'Someone else is checking out this ball right now. Please try again in about 30 minutes.'
+                    : checkout.status === 'error'
+                      ? 'The checkout could not be opened. Please try again.'
+                      : 'You will go to Stripe to pay securely. We hold the ball for you for 30 minutes.'}
               </p>
             </div>
           </div>

@@ -7,7 +7,7 @@ Do not implement or operate a backend, database, serverless function, or webhook
 Use a service for checkout, payment validation, stock enforcement, and order records.
 Keep customisation outside this release.
 This document compares alternatives; it does not authorise a subscription or implementation.
-The user later selected Stripe Payment Links.
+The user later selected Stripe Checkout with Netlify Functions.
 This document remains for reference.
 
 Prices were checked on 14 October 2026.
