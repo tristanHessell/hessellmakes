@@ -15,10 +15,10 @@ describe('Order', () => {
       'type',
       'email',
     );
-    const location = screen.getByLabelText('Your location (optional)');
+    const location = screen.getByLabelText('Your location');
     expect(location).toHaveAttribute('type', 'text');
     expect(location).toHaveAttribute('name', 'location');
-    expect(location).not.toBeRequired();
+    expect(location).toBeRequired();
     expect(screen.getByLabelText('Describe the ball you want')).toBeRequired();
     expect(
       screen.getByLabelText('Drawings or reference images (optional)'),
