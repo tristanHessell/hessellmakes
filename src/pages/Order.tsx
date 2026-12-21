@@ -53,6 +53,18 @@ export function Order() {
         </div>
 
         <div className={styles.field}>
+          <label htmlFor="order-location">Your location</label>
+          <input
+            id="order-location"
+            name="location"
+            type="text"
+            autoComplete="address-level2"
+            placeholder="For example, Perth, Australia"
+            required
+          />
+        </div>
+
+        <div className={styles.field}>
           <label htmlFor="order-description">Describe the ball you want</label>
           <textarea
             id="order-description"
