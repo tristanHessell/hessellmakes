@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { useSeo } from '../hooks/useSeo';
 import { siteRoutes } from '../siteRoutes';
+import { useFilterAnimation } from '../hooks/useFilterAnimation';
 import { useJsonLd } from '../hooks/useJsonLd';
 import { InstagramReel } from '../components/InstagramReel';
 import { ExternalLink } from '../components/ExternalLink';
@@ -18,12 +19,15 @@ import styles from './Portfolio.module.css';
 // A swipe shorter than this, in pixels, is a tap or a scroll, not a swipe.
 const SWIPE_THRESHOLD = 50;
 
-const collections = [
+const filters = [
+  { category: 'all', title: 'All' },
   { category: 'custom', title: 'Custom' },
   { category: 'commission', title: 'Commissions + Collaborations' },
   { category: 'wwc27', title: 'WWC27 Concept Balls' },
   { category: 'can-it-ball', title: 'Can it Ball?' },
 ] as const;
+
+type Filter = (typeof filters)[number]['category'];
 
 export function Portfolio() {
   useSeo({
@@ -33,13 +37,23 @@ export function Portfolio() {
       'Browse our hand-stitched custom soccer balls, each one made to order in our Perth, WA workshop.',
   });
 
-  const [activeCategory, setActiveCategory] =
-    useState<(typeof collections)[number]['category']>('custom');
+  const [activeFilter, setActiveFilter] = useState<Filter>('all');
+  // This is an index into `visibleBalls`. The filter cannot change while the
+  // modal dialog is open, so the index stays correct.
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const { gridRef, captureLayout } =
+    useFilterAnimation<HTMLUListElement>(activeFilter);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const visibleBalls = useMemo(
+    () =>
+      soccerBalls.filter(
+        (ball) => activeFilter === 'all' || ball.category === activeFilter,
+      ),
+    [activeFilter],
+  );
   const selectedBall =
-    selectedIndex === null ? null : soccerBalls[selectedIndex];
+    selectedIndex === null ? null : visibleBalls[selectedIndex];
 
   const selectedBallJsonLd = useMemo(() => {
     if (!selectedBall) {
@@ -66,41 +80,19 @@ export function Portfolio() {
     dialogRef.current?.close();
   }
 
-  function handleTabKeyDown(
-    event: KeyboardEvent<HTMLButtonElement>,
-    category: (typeof collections)[number]['category'],
-  ) {
-    const currentIndex = collections.findIndex(
-      (collection) => collection.category === category,
-    );
-    let nextIndex: number;
-
-    if (event.key === 'ArrowRight') {
-      nextIndex = (currentIndex + 1) % collections.length;
-    } else if (event.key === 'ArrowLeft') {
-      nextIndex = (currentIndex - 1 + collections.length) % collections.length;
-    } else if (event.key === 'Home') {
-      nextIndex = 0;
-    } else if (event.key === 'End') {
-      nextIndex = collections.length - 1;
-    } else {
-      return;
-    }
-
-    event.preventDefault();
-    const nextCategory = collections[nextIndex].category;
-    setActiveCategory(nextCategory);
-    document.getElementById(`portfolio-tab-${nextCategory}`)?.focus();
+  function selectFilter(filter: Filter) {
+    captureLayout();
+    setActiveFilter(filter);
   }
 
   function showPrevious() {
     setSelectedIndex(
-      (index) => ((index ?? 0) - 1 + soccerBalls.length) % soccerBalls.length,
+      (index) => ((index ?? 0) - 1 + visibleBalls.length) % visibleBalls.length,
     );
   }
 
   function showNext() {
-    setSelectedIndex((index) => ((index ?? 0) + 1) % soccerBalls.length);
+    setSelectedIndex((index) => ((index ?? 0) + 1) % visibleBalls.length);
   }
 
   function handleBackdropClick(event: MouseEvent<HTMLDialogElement>) {
@@ -163,65 +155,50 @@ export function Portfolio() {
         </p>
       </div>
 
-      <div className={styles.tabs} role="tablist" aria-label="Portfolio">
-        {collections.map(({ category, title }) => (
+      <div
+        className={styles.filters}
+        role="group"
+        aria-label="Filter the portfolio"
+      >
+        {filters.map(({ category, title }) => (
           <button
             key={category}
-            id={`portfolio-tab-${category}`}
             type="button"
-            className={styles.tab}
-            role="tab"
-            aria-controls={`portfolio-panel-${category}`}
-            aria-selected={activeCategory === category}
-            tabIndex={activeCategory === category ? 0 : -1}
-            onClick={() => setActiveCategory(category)}
-            onKeyDown={(event) => handleTabKeyDown(event, category)}
+            className={styles.filter}
+            aria-pressed={activeFilter === category}
+            onClick={() => selectFilter(category)}
           >
             {title}
           </button>
         ))}
       </div>
 
-      {collections.map(({ category }) => (
-        <section
-          key={category}
-          id={`portfolio-panel-${category}`}
-          role="tabpanel"
-          aria-labelledby={`portfolio-tab-${category}`}
-          hidden={activeCategory !== category}
-        >
-          {category === 'can-it-ball' ? (
-            <section
-              className={styles.collection}
-              aria-labelledby="can-it-ball"
-            >
-              <h2 id="can-it-ball">Can it Ball?</h2>
-              <p>A series testing out unique materials. Coming Soon!</p>
-            </section>
-          ) : (
-            <ul className={styles.grid}>
-              {soccerBalls.map((ball, index) =>
-                ball.category === category ? (
-                  <li key={ball.id}>
-                    <button
-                      type="button"
-                      className={styles.card}
-                      aria-label={ball.name}
-                      onClick={() => openBall(index)}
-                    >
-                      <img
-                        className={styles.cardImage}
-                        src={ball.imageSrc}
-                        alt=""
-                      />
-                    </button>
-                  </li>
-                ) : null,
-              )}
-            </ul>
-          )}
+      <ul ref={gridRef} className={styles.grid}>
+        {soccerBalls.map((ball) => {
+          const visibleIndex = visibleBalls.indexOf(ball);
+          const isHidden = visibleIndex === -1;
+          return (
+            // `inert` blocks the ball while it fades out.
+            <li key={ball.id} hidden={isHidden} inert={isHidden}>
+              <button
+                type="button"
+                className={styles.card}
+                aria-label={ball.name}
+                onClick={() => openBall(visibleIndex)}
+              >
+                <img className={styles.cardImage} src={ball.imageSrc} alt="" />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+
+      {activeFilter === 'can-it-ball' && (
+        <section className={styles.comingSoon} aria-labelledby="can-it-ball">
+          <h2 id="can-it-ball">Can it Ball?</h2>
+          <p>A series testing out unique materials. Coming Soon!</p>
         </section>
-      ))}
+      )}
 
       <dialog
         ref={dialogRef}

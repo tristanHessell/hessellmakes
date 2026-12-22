@@ -27,124 +27,147 @@ function swipe(
   });
 }
 
-function selectCollection(
-  category: 'custom' | 'commission' | 'wwc27' | 'can-it-ball',
-) {
-  const name = {
-    custom: 'Custom',
-    commission: 'Commissions + Collaborations',
-    wwc27: 'WWC27 Concept Balls',
-    'can-it-ball': 'Can it Ball?',
-  }[category];
-  fireEvent.click(screen.getByRole('tab', { name }));
+function selectFilter(name: string) {
+  fireEvent.click(screen.getByRole('button', { name }));
 }
 
 function openBall(ball: (typeof soccerBalls)[number]) {
-  selectCollection(ball.category);
   fireEvent.click(screen.getByRole('button', { name: ball.name }));
 }
 
+// A ball that fades out stays on screen for a short time, but it is `hidden`.
+function shownBalls() {
+  return Array.from(
+    screen.getByRole('list').querySelectorAll('li:not([hidden]) button'),
+    (button) => button.getAttribute('aria-label'),
+  );
+}
+
+function finishAnimations() {
+  return Promise.all(
+    document.getAnimations().map((animation) => animation.finished),
+  );
+}
+
+const customBalls = [
+  'Triple Truchet Tile',
+  'Tudor Rose',
+  'Cat Ball',
+  'Blanket Stitch Truchet Tile',
+  'Stitch-less',
+];
+const commissionBalls = [
+  'SK100',
+  'Calcio Italiano',
+  'AFC Womens Asian Cup',
+  'Pritchards Pencil',
+  'Studio Honeymoone',
+  'Indivisa',
+];
+const wwc27Balls = ['Spain', 'Japan', 'Jamaica', 'Mexico'];
+
 describe('Portfolio', () => {
-  it('shows the balls in the selected collection', () => {
+  it('shows all the balls first, and then only the balls in the filter', () => {
     render(<Portfolio />);
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+    const filters = within(
+      screen.getByRole('group', { name: 'Filter the portfolio' }),
+    ).getAllByRole('button');
+    expect(filters.map((filter) => filter.textContent)).toEqual([
+      'All',
       'Custom',
       'Commissions + Collaborations',
       'WWC27 Concept Balls',
       'Can it Ball?',
     ]);
-    expect(screen.getByRole('tab', { name: 'Custom' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    expect(
-      within(screen.getByRole('tabpanel', { name: 'Custom' }))
-        .getAllByRole('button')
-        .map((button) => button.getAttribute('aria-label')),
-    ).toEqual([
-      'Triple Truchet Tile',
-      'Tudor Rose',
-      'Cat Ball',
-      'Blanket Stitch Truchet Tile',
-      'Stitch-less',
-    ]);
-    expect(
-      screen.queryByRole('button', { name: 'SK100' }),
-    ).not.toBeInTheDocument();
+    const allBalls = [...customBalls, ...commissionBalls, ...wwc27Balls];
+    expect(shownBalls()).toEqual(allBalls);
 
-    selectCollection('commission');
-    expect(
-      screen.getByRole('tab', { name: 'Commissions + Collaborations' }),
-    ).toHaveAttribute('aria-selected', 'true');
-    expect(
-      within(
-        screen.getByRole('tabpanel', { name: 'Commissions + Collaborations' }),
-      )
-        .getAllByRole('button')
-        .map((button) => button.getAttribute('aria-label')),
-    ).toEqual([
-      'SK100',
-      'Calcio Italiano',
-      'AFC Womens Asian Cup',
-      'Pritchards Pencil',
-      'Studio Honeymoone',
-      'Indivisa',
-    ]);
-    expect(
-      screen.queryByRole('button', { name: 'Triple Truchet Tile' }),
-    ).not.toBeInTheDocument();
+    for (const [name, balls] of [
+      ['Custom', customBalls],
+      ['Commissions + Collaborations', commissionBalls],
+      ['WWC27 Concept Balls', wwc27Balls],
+      ['Can it Ball?', []],
+      ['All', allBalls],
+    ] as const) {
+      selectFilter(name);
+      expect(shownBalls()).toEqual(balls);
+      expect(
+        filters
+          .filter((filter) => filter.getAttribute('aria-pressed') === 'true')
+          .map((filter) => filter.textContent),
+      ).toEqual([name]);
+    }
+  });
 
-    selectCollection('wwc27');
-    expect(
-      within(screen.getByRole('tabpanel', { name: 'WWC27 Concept Balls' }))
-        .getAllByRole('button')
-        .map((button) => button.getAttribute('aria-label')),
-    ).toEqual(['Spain', 'Japan', 'Jamaica', 'Mexico']);
-
+  it('shows the coming soon message only for the Can it Ball? filter', () => {
+    render(<Portfolio />);
     expect(
       screen.queryByRole('region', { name: 'Can it Ball?' }),
     ).not.toBeInTheDocument();
-    selectCollection('can-it-ball');
-    const comingSoon = screen.getByRole('region', { name: 'Can it Ball?' });
+
+    selectFilter('Can it Ball?');
     expect(
-      within(comingSoon).getByText(
+      within(screen.getByRole('region', { name: 'Can it Ball?' })).getByText(
         'A series testing out unique materials. Coming Soon!',
       ),
     ).toBeInTheDocument();
-    expect(within(comingSoon).queryByRole('button')).not.toBeInTheDocument();
   });
 
-  it('moves focus between tabs with the arrow and Home keys', () => {
+  it('moves the remaining balls from their old position and fades out the others', async () => {
     render(<Portfolio />);
-    const customTab = screen.getByRole('tab', { name: 'Custom' });
+    const remaining = screen
+      .getByRole('button', { name: 'Spain' })
+      .closest('li')!;
+    const removed = screen
+      .getByRole('button', { name: 'Tudor Rose' })
+      .closest('li')!;
+    const before = remaining.getBoundingClientRect();
 
-    fireEvent.keyDown(customTab, { key: 'ArrowRight' });
+    selectFilter('WWC27 Concept Balls');
+    remaining.getAnimations().forEach((animation) => animation.pause());
+    const start = remaining.getBoundingClientRect();
+    expect(start.left).toBeCloseTo(before.left, 0);
+    expect(start.top).toBeCloseTo(before.top, 0);
+    expect(getComputedStyle(removed).display).toBe('block');
+    expect(removed).toHaveAttribute('inert');
 
-    const commissionTab = screen.getByRole('tab', {
-      name: 'Commissions + Collaborations',
-    });
-    expect(commissionTab).toHaveAttribute('aria-selected', 'true');
-    expect(commissionTab).toHaveFocus();
+    remaining.getAnimations().forEach((animation) => animation.play());
+    await finishAnimations();
+    await waitFor(() => expect(getComputedStyle(removed).display).toBe('none'));
+    expect(remaining.getBoundingClientRect().top).toBeLessThan(before.top);
+  });
 
-    fireEvent.keyDown(commissionTab, { key: 'ArrowRight' });
-    const wwc27Tab = screen.getByRole('tab', { name: 'WWC27 Concept Balls' });
-    expect(wwc27Tab).toHaveAttribute('aria-selected', 'true');
-    expect(wwc27Tab).toHaveFocus();
+  it('shows the correct balls after quick filter changes', async () => {
+    render(<Portfolio />);
+    selectFilter('Custom');
+    selectFilter('WWC27 Concept Balls');
+    selectFilter('Custom');
+    await finishAnimations();
 
-    fireEvent.keyDown(wwc27Tab, { key: 'ArrowRight' });
-    const canItBallTab = screen.getByRole('tab', { name: 'Can it Ball?' });
-    expect(canItBallTab).toHaveAttribute('aria-selected', 'true');
-    expect(canItBallTab).toHaveFocus();
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole('list'))
+          .getAllByRole('button')
+          .map((button) => button.getAttribute('aria-label')),
+      ).toEqual(customBalls),
+    );
+  });
 
-    fireEvent.keyDown(canItBallTab, { key: 'Home' });
-    expect(customTab).toHaveAttribute('aria-selected', 'true');
-    expect(customTab).toHaveFocus();
+  it('keeps the dialog navigation inside the active filter', () => {
+    render(<Portfolio />);
+    selectFilter('WWC27 Concept Balls');
+    fireEvent.click(screen.getByRole('button', { name: 'Mexico' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next ball' }));
+    expect(screen.getByRole('heading', { name: 'Spain' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Previous ball' }));
+    expect(screen.getByRole('heading', { name: 'Mexico' })).toBeInTheDocument();
   });
 
   it('shows borderless images without visible ball names', () => {
     render(<Portfolio />);
     for (const ball of soccerBalls) {
-      selectCollection(ball.category);
       const button = screen.getByRole('button', { name: ball.name });
       expect(button).toHaveTextContent('');
       expect(screen.queryByText(ball.name)).not.toBeInTheDocument();
@@ -195,7 +218,7 @@ describe('Portfolio', () => {
   });
   it('removes the reel for Studio Honeymoone and restores it for the next ball', () => {
     render(<Portfolio />);
-    selectCollection('commission');
+    selectFilter('Commissions + Collaborations');
     fireEvent.click(screen.getByRole('button', { name: 'Pritchards Pencil' }));
     const previousVideo = screen.getByTitle(
       'Pritchards Pencil - Instagram reel',
@@ -229,7 +252,6 @@ describe('Portfolio', () => {
     ).toBeInTheDocument();
 
     for (const ball of soccerBalls) {
-      selectCollection(ball.category);
       expect(
         screen.getByRole('button', { name: ball.name }),
       ).toBeInTheDocument();
@@ -403,12 +425,16 @@ describe('Portfolio', () => {
     const { container } = render(<Portfolio />);
     await expectNoA11yViolations(container);
 
-    selectCollection('commission');
+    selectFilter('Commissions + Collaborations');
+    await finishAnimations();
     await expectNoA11yViolations(container);
 
-    selectCollection('can-it-ball');
+    selectFilter('Can it Ball?');
+    await finishAnimations();
     await expectNoA11yViolations(container);
 
+    selectFilter('All');
+    await finishAnimations();
     openBall(soccerBalls[0]);
     await expectNoA11yViolations(container);
   });
