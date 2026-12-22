@@ -57,8 +57,9 @@ The Instagram URL is optional.
    },
    ```
 
-   Use `custom` for Custom Balls or `commission` for Commissions + Collaborations.
-   Keep the array in the same order as the displayed sections.
+   Use `custom` for Custom, `commission` for Commissions + Collaborations, or `wwc27` for WWC27 Concept Balls.
+   The category sets the filter that shows the ball.
+   The All filter shows the balls in array order, so keep each category together.
 
 7. Run `npx prettier --write src/data/soccerBalls.ts`, to match the project's
    formatting rules.
