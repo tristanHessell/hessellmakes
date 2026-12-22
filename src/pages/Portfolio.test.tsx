@@ -465,4 +465,15 @@ describe('Portfolio', () => {
       ).toBeNull();
     });
   });
+
+  it('locks the page scroll only while the dialog is open', async () => {
+    render(<Portfolio />);
+    expect(getComputedStyle(document.body).overflowY).not.toBe('hidden');
+
+    openBall(soccerBalls[0]);
+    expect(getComputedStyle(document.body).overflowY).toBe('hidden');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(getComputedStyle(document.body).overflowY).not.toBe('hidden');
+  });
 });

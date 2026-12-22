@@ -9,6 +9,10 @@ html {
      older iOS Safari, which doesn't support the unprefixed property below */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+
+  /* Keep the space for the scrollbar, so that the page does not move
+     sideways when a dialog opens. */
+  scrollbar-gutter: stable;
 }
 
 :root {
@@ -18,4 +22,11 @@ html {
 body {
   margin: 0;
   overflow-x: hidden;
+}
+
+/* Stop the scroll of the page behind an open dialog.
+   Set this on the body, because the browser applies the body overflow to the
+   viewport only while the html element has no overflow value. */
+body:has(dialog[open]) {
+  overflow: hidden;
 }
