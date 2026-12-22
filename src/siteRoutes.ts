@@ -1,4 +1,4 @@
-export const siteOrigin = 'https://www.hessellmakes.com';
+export const siteOrigin = 'https://hessellmakes.com.au';
 
 export const siteRoutes = {
   home: { path: '', indexable: true },
