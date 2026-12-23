@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://www.hessellmakes.com/sitemap.xml
+Sitemap: https://hessellmakes.com.au/sitemap.xml

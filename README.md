@@ -2,7 +2,7 @@
 
 <img src="public/favicon.svg" alt="HessellMakes logo" width="100" height="100" />
 
-Visit [HessellMakes](https://www.hessellmakes.com.au).
+Visit [HessellMakes](https://hessellmakes.com.au).
 
 HessellMakes creates custom leather soccer balls by hand in Perth, Western Australia.
 
@@ -284,7 +284,7 @@ React Router also redirects old URLs during local development.
 
 ## SEO
 
-`index.html` sets a default page title, a default meta description, a canonical link, an `og:*` and a `twitter:*` preview tag, and a `LocalBusiness` JSON-LD block, each with the production domain, `https://www.hessellmakes.com`.
+`index.html` sets a default page title, a default meta description, a canonical link, an `og:*` and a `twitter:*` preview tag, and a `LocalBusiness` JSON-LD block, each with the production domain, `https://hessellmakes.com.au`.
 These defaults are for a crawler that does not run JavaScript, for example a social media link preview bot.
 
 Each page then calls `useSeo`, in `src/hooks/useSeo.ts`, with its own short title and its own 1 or 2 sentence description.

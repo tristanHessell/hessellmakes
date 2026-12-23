@@ -366,9 +366,8 @@ Use the provider's confirmed order records for fulfilment.
 Leave receipts and transactional emails to the provider.
 Do not send card details through site code.
 
-The repository currently uses `https://www.hessellmakes.com` as its production origin.
-Other planning documents mention `https://www.hessellmakes.com.au`.
-Confirm the canonical domain before configuring allowed domains, checkout links, or redirects.
+The production origin is `https://hessellmakes.com.au`.
+The `www` host redirects to this origin.
 
 ## Launch Checklist for Square
 
