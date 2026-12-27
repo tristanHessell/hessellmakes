@@ -3,6 +3,7 @@ import type {
   ShippingRates,
   ShippingRegion,
 } from '../../src/api/types.ts';
+import { totalShipping } from '../../src/api/shipping.ts';
 import type { SquareCatalogObject } from './square.ts';
 
 export type BallSize = 'mini' | 'fullSize';
@@ -83,15 +84,13 @@ export function shippingRates(size: BallSize): ShippingRates {
   };
 }
 
-// Create the Square shipping fee for the full quantity.
+// Create the Square shipping fee for all the balls in an order.
 export function shippingFee(
-  size: BallSize,
+  sizes: BallSize[],
   region: ShippingRegion,
-  quantity: number,
 ): { name: string; charge: Money } {
-  const rate = shippingRates(size)[region];
   return {
     name: FEE_NAMES[region],
-    charge: { ...rate, amount: rate.amount * quantity },
+    charge: totalShipping(sizes.map((size) => shippingRates(size)[region])),
   };
 }

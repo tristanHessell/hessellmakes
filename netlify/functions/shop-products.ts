@@ -2,11 +2,8 @@ import type { Config } from '@netlify/functions';
 import type { ShopProductsResponse } from '../../src/api/types.ts';
 import {
   SquareConfigError,
-  listCatalog,
+  loadShop,
   readSquareConfig,
-  retrieveStock,
-  sellableItems,
-  sellableVariations,
   toShopProducts,
 } from '../lib/square.ts';
 
@@ -14,16 +11,9 @@ import {
 export default async function shopProducts(): Promise<Response> {
   try {
     const config = readSquareConfig(process.env);
-    const objects = await listCatalog(config);
-    const variationIds = sellableItems(objects, config.locationId).flatMap(
-      (item) =>
-        sellableVariations(item, config.locationId).map(
-          (variation) => variation.id,
-        ),
-    );
-    const stock = await retrieveStock(config, variationIds);
+    const { catalog, stock } = await loadShop(config);
     const body: ShopProductsResponse = {
-      products: toShopProducts(objects, stock, config.locationId),
+      products: toShopProducts(catalog, stock, config.locationId),
     };
     return Response.json(body, {
       headers: { 'Cache-Control': 'public, max-age=60' },

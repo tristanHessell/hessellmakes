@@ -1,4 +1,4 @@
-import { createPaymentLinkBody } from './checkout.ts';
+import { planCheckout } from './checkout.ts';
 import { readBallSize } from './shipping.ts';
 import { toShopProducts, type SquareCatalogObject } from './square.ts';
 
@@ -70,61 +70,108 @@ describe('readBallSize', () => {
   });
 });
 
-describe('createPaymentLinkBody', () => {
-  it.each([
-    ['UID-MINI', 'australia', 1, 1000],
-    ['UID-MINI', 'international', 1, 2000],
-    ['UID-FULL', 'australia', 1, 1500],
-    ['UID-FULL', 'international', 1, 2500],
-    ['UID-FULL', 'australia', 2, 3000],
-  ] as const)(
-    'charges %s to %s for %i as %i cents',
-    (uid, region, quantity, amount) => {
-      const { item } = ball(selection(uid));
-      const body = createPaymentLinkBody(
-        { variationId: 'A-V', quantity, region },
-        [item, definition],
-        LOCATION,
-        REDIRECT,
-      );
-      expect(body).toEqual({
+describe('planCheckout', () => {
+  function tracked(id: string, uid: string): SquareCatalogObject {
+    const { item, variation } = ball(selection(uid));
+    item.id = id;
+    variation.id = `${id}-V`;
+    variation.item_variation_data!.track_inventory = true;
+    return item;
+  }
+
+  const catalog = [
+    tracked('MINI', 'UID-MINI'),
+    tracked('FULL', 'UID-FULL'),
+    tracked('NONE', 'UID-OTHER'),
+    definition,
+  ];
+  const stock = new Map([
+    ['MINI-V', 2],
+    ['FULL-V', 1],
+    ['NONE-V', 1],
+  ]);
+
+  function plan(
+    items: [string, number][],
+    region: 'australia' | 'international' = 'australia',
+    counts = stock,
+  ) {
+    return planCheckout(
+      {
+        items: items.map(([variationId, quantity]) => ({
+          variationId,
+          quantity,
+        })),
+        region,
+      },
+      catalog,
+      counts,
+      LOCATION,
+      REDIRECT,
+    );
+  }
+
+  it('creates one order with the sum of the shipping fees', () => {
+    expect(
+      plan([
+        ['MINI-V', 2],
+        ['FULL-V', 1],
+      ]),
+    ).toEqual({
+      paymentLink: {
         order: {
           location_id: LOCATION,
           line_items: [
-            { catalog_object_id: 'A-V', quantity: String(quantity) },
+            { catalog_object_id: 'MINI-V', quantity: '2' },
+            { catalog_object_id: 'FULL-V', quantity: '1' },
           ],
         },
         checkout_options: {
           redirect_url: REDIRECT,
           ask_for_shipping_address: true,
           shipping_fee: {
-            name:
-              region === 'australia'
-                ? 'Shipping within Australia'
-                : 'International shipping',
-            charge: { amount, currency: 'AUD' },
+            name: 'Shipping within Australia',
+            charge: { amount: 3500, currency: 'AUD' },
           },
         },
-        ...(region === 'australia' && {
-          pre_populated_data: { buyer_address: { country: 'AU' } },
-        }),
-      });
-    },
-  );
+        pre_populated_data: { buyer_address: { country: 'AU' } },
+      },
+    });
+  });
 
   it.each([
-    ['a ball without a size', 'A-V'],
-    ['an unknown variation', 'OTHER'],
-  ])('rejects %s', (_, variationId) => {
-    const { item } = ball();
+    ['MINI-V', 'australia', 1000],
+    ['MINI-V', 'international', 2000],
+    ['FULL-V', 'australia', 1500],
+    ['FULL-V', 'international', 2500],
+  ] as const)('charges %s to %s as %i cents', (id, region, amount) => {
+    const { paymentLink } = plan([[id, 1]], region);
+    expect(paymentLink?.checkout_options.shipping_fee.charge.amount).toBe(
+      amount,
+    );
+    expect(paymentLink && 'pre_populated_data' in paymentLink).toBe(
+      region === 'australia',
+    );
+  });
+
+  it('returns each item that the shop cannot sell', () => {
     expect(
-      createPaymentLinkBody(
-        { variationId, quantity: 1, region: 'australia' },
-        [item, definition],
-        LOCATION,
-        REDIRECT,
-      ),
-    ).toBeNull();
+      plan([
+        ['MINI-V', 1],
+        ['FULL-V', 2],
+        ['NONE-V', 1],
+        ['OTHER', 1],
+      ]),
+    ).toEqual({
+      unavailable: [
+        { variationId: 'FULL-V', quantity: 1 },
+        { variationId: 'NONE-V', quantity: 0 },
+        { variationId: 'OTHER', quantity: 0 },
+      ],
+    });
+    expect(plan([['MINI-V', 1]], 'australia', new Map())).toEqual({
+      unavailable: [{ variationId: 'MINI-V', quantity: 0 }],
+    });
   });
 });
 

@@ -110,6 +110,12 @@ export interface SquareCatalogObject {
     price_money?: { amount: number; currency: string };
     track_inventory?: boolean;
     sellable?: boolean;
+    location_overrides?: {
+      location_id?: string;
+      price_money?: { amount: number; currency: string };
+      track_inventory?: boolean;
+      sold_out?: boolean;
+    }[];
   };
 }
 
@@ -183,6 +189,34 @@ export function isAtLocation(
   return true;
 }
 
+// Return the variation settings that apply at the location.
+// A location setting takes precedence over the general setting.
+function settingsAtLocation(
+  variation: SquareCatalogObject,
+  locationId: string,
+) {
+  const data = variation.item_variation_data;
+  const override = data?.location_overrides?.find(
+    ({ location_id }) => location_id === locationId,
+  );
+  return {
+    price: override?.price_money ?? data?.price_money,
+    tracked: override?.track_inventory ?? data?.track_inventory ?? false,
+    soldOut: override?.sold_out ?? false,
+  };
+}
+
+// The count is null when Square does not track the stock of the variation.
+export function stockAtLocation(
+  variation: SquareCatalogObject,
+  stock: Map<string, number>,
+  locationId: string,
+): { count: number | null; soldOut: boolean } {
+  const { tracked, soldOut } = settingsAtLocation(variation, locationId);
+  const count = tracked ? (stock.get(variation.id) ?? 0) : null;
+  return { count, soldOut: soldOut || (count !== null && count <= 0) };
+}
+
 // Select the items that the online shop can sell.
 export function sellableItems(
   objects: SquareCatalogObject[],
@@ -206,7 +240,7 @@ export function sellableVariations(
     (variation) =>
       !variation.is_deleted &&
       variation.item_variation_data?.sellable !== false &&
-      variation.item_variation_data?.price_money !== undefined &&
+      settingsAtLocation(variation, locationId).price !== undefined &&
       isAtLocation(variation, locationId),
   );
 }
@@ -230,21 +264,21 @@ export function toShopProducts(
         item,
         locationId,
       ).map((variation) => {
-        const data = variation.item_variation_data!;
-        const tracked = data.track_inventory === true;
+        const { price } = settingsAtLocation(variation, locationId);
+        const { count, soldOut } = stockAtLocation(
+          variation,
+          stock,
+          locationId,
+        );
         const size = readBallSize(item, variation, objects);
-        const count = tracked ? (stock.get(variation.id) ?? 0) : null;
         return {
           id: variation.id,
-          name: data.name ?? '',
-          price: data.price_money
-            ? {
-                amount: data.price_money.amount,
-                currency: data.price_money.currency,
-              }
+          name: variation.item_variation_data?.name ?? '',
+          price: price
+            ? { amount: price.amount, currency: price.currency }
             : null,
           stock: count,
-          available: count === null || count > 0,
+          available: !soldOut,
           shipping: size ? shippingRates(size) : null,
         };
       });
@@ -261,4 +295,16 @@ export function toShopProducts(
       };
     })
     .filter((product) => product.variations.length > 0);
+}
+
+// Read the full catalogue, and the stock of each variation for sale.
+export async function loadShop(config: SquareConfig): Promise<{
+  catalog: SquareCatalogObject[];
+  stock: Map<string, number>;
+}> {
+  const catalog = await listCatalog(config);
+  const variationIds = sellableItems(catalog, config.locationId).flatMap(
+    (item) => sellableVariations(item, config.locationId).map(({ id }) => id),
+  );
+  return { catalog, stock: await retrieveStock(config, variationIds) };
 }

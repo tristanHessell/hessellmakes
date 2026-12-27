@@ -1,0 +1,150 @@
+.page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 4rem 2rem;
+}
+
+.page h1 {
+  margin: 0 0 1.5rem;
+  color: var(--color-heading);
+}
+
+.page a {
+  color: var(--color-primary);
+  text-underline-offset: 0.25em;
+}
+
+.lines {
+  padding: 0;
+  margin: 0 0 1.5rem;
+  list-style-type: '';
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.image {
+  width: 80px;
+  height: 80px;
+  object-fit: cover;
+  border-radius: var(--radius);
+}
+
+.details {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.details h2 {
+  margin: 0 0 0.25rem;
+  color: var(--color-heading);
+  font-size: 1.125rem;
+}
+
+.details p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.removeButton,
+.checkoutButton {
+  min-height: 44px;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius);
+  background-color: transparent;
+  color: var(--color-primary);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.checkoutButton {
+  width: 100%;
+  background-color: var(--color-primary);
+  color: var(--color-bg);
+}
+
+.removeButton:disabled,
+.checkoutButton:disabled {
+  border-color: var(--color-border);
+  background-color: transparent;
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+.quantity,
+.region {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.quantity select,
+.region select {
+  min-height: 44px;
+  padding: 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.totals {
+  margin: 1.5rem 0;
+}
+
+.totals div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.25rem 0;
+}
+
+.totals dd {
+  margin: 0;
+}
+
+.total {
+  font-weight: 700;
+}
+
+.notice {
+  padding: 1rem;
+  margin: 1rem 0;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius);
+}
+
+.note {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.page :focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .removeButton:hover:enabled {
+    background-color: var(--color-surface-strong);
+  }
+}
+
+@media (width <= 640px) {
+  .page {
+    padding: 2.5rem 1.25rem;
+  }
+}

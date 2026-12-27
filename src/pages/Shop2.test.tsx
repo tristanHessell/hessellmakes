@@ -1,11 +1,7 @@
-import { describe, expect, it, vi, afterEach } from 'vitest';
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react';
+import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter, useLocation } from 'react-router-dom';
+import { CartProvider } from '../cart/CartContext';
 import { Shop2 } from './Shop2';
 import type { ShopProduct } from '../api/types';
 import { expectNoA11yViolations } from '../testUtils/a11y';
@@ -21,7 +17,7 @@ const products: ShopProduct[] = [
         id: 'A-V',
         name: 'Regular',
         price: { amount: 25000, currency: 'AUD' },
-        stock: 1,
+        stock: 2,
         available: true,
         shipping: {
           australia: { amount: 1500, currency: 'AUD' },
@@ -57,21 +53,36 @@ function mockFetch(handler: (url: string, init?: RequestInit) => Response) {
 function mockShop() {
   return mockFetch((url) => {
     if (url === '/api/shop/products') return Response.json({ products });
-    if (url === '/api/shop/checkout') {
-      return Response.json({ checkoutUrl: '#square-checkout' });
-    }
     return new Response(null, { status: 404 });
   });
 }
 
+function Search() {
+  return <output>{useLocation().search}</output>;
+}
+
+function renderShop(path = '/shop2') {
+  return render(
+    <CartProvider>
+      <MemoryRouter initialEntries={[path]}>
+        <Shop2 />
+        <Search />
+      </MemoryRouter>
+    </CartProvider>,
+  );
+}
+
 describe('Shop2', () => {
+  beforeEach(() => window.localStorage.clear());
+
   afterEach(() => {
     vi.restoreAllMocks();
+    window.localStorage.clear();
   });
 
   it('lists the Square products with prices and sold-out state', async () => {
     mockShop();
-    render(<Shop2 />);
+    renderShop();
     expect(
       await screen.findByRole('heading', { name: 'Triple Truchet Tile' }),
     ).toBeVisible();
@@ -85,7 +96,7 @@ describe('Shop2', () => {
 
   it('shows the Etsy link when the shop API fails', async () => {
     mockFetch(() => new Response(null, { status: 503 }));
-    render(<Shop2 />);
+    renderShop();
     expect(
       await screen.findByText('The online shop is not available right now.'),
     ).toBeVisible();
@@ -95,53 +106,55 @@ describe('Shop2', () => {
     );
   });
 
-  it('sends the selected variation and region to the checkout', async () => {
-    const fetchSpy = mockShop();
-    render(<Shop2 />);
+  it('adds balls to the cart up to the stock', async () => {
+    mockShop();
+    const { container } = renderShop();
     fireEvent.click(
       await screen.findByRole('button', { name: 'View Triple Truchet Tile' }),
     );
     const dialog = screen.getByRole('dialog', { name: 'Triple Truchet Tile' });
-    expect(within(dialog).getByText('Shipping: $15.00')).toBeVisible();
-    fireEvent.change(within(dialog).getByLabelText('Deliver to'), {
-      target: { value: 'international' },
-    });
-    expect(within(dialog).getByText('Shipping: $25.00')).toBeVisible();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Buy now' }));
-    await waitFor(() =>
-      expect(fetchSpy).toHaveBeenCalledWith(
-        '/api/shop/checkout',
-        expect.objectContaining({
-          method: 'POST',
-          body: JSON.stringify({
-            variationId: 'A-V',
-            quantity: 1,
-            region: 'international',
-          }),
-        }),
-      ),
+    expect(
+      within(dialog).getByText(/\$15.00 within Australia, \$25.00/),
+    ).toBeVisible();
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Add to cart' }),
     );
+    expect(
+      within(dialog).getByRole('link', { name: 'View cart' }),
+    ).toBeVisible();
+    expect(window.localStorage.getItem('hessellmakes-cart')).toBe(
+      '[{"variationId":"A-V","quantity":1}]',
+    );
+    await expectNoA11yViolations(container);
+    expect(within(dialog).getByText(/1 in your cart/)).toBeVisible();
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Add to cart' }),
+    );
+    expect(
+      within(dialog).getByText(/2 in your cart.*no more of this ball/),
+    ).toBeVisible();
+    expect(
+      within(dialog).getByRole('button', { name: 'Add to cart' }),
+    ).toBeDisabled();
   });
 
-  it('shows an error when the checkout fails', async () => {
-    mockFetch((url) =>
-      url === '/api/shop/products'
-        ? Response.json({ products })
-        : new Response(null, { status: 502 }),
+  it('clears the cart once after a payment', async () => {
+    window.localStorage.setItem(
+      'hessellmakes-cart',
+      '[{"variationId":"A-V","quantity":1}]',
     );
-    render(<Shop2 />);
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'View Triple Truchet Tile' }),
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Buy now' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      /could not open/i,
-    );
+    mockShop();
+    renderShop('/shop2?checkout=complete');
+    expect(screen.getByText('Thank you for your order.')).toBeVisible();
+    expect(window.localStorage.getItem('hessellmakes-cart')).toBe('[]');
+    await screen.findByRole('heading', { name: 'SK100' });
+    // The page removes the parameter, so a refresh keeps a new cart.
+    expect(screen.queryByText(/checkout=complete/)).not.toBeInTheDocument();
   });
 
   it('disables the purchase of a sold-out ball', async () => {
     mockShop();
-    render(<Shop2 />);
+    renderShop();
     fireEvent.click(await screen.findByRole('button', { name: 'View SK100' }));
     const dialog = screen.getByRole('dialog', { name: 'SK100' });
     expect(
@@ -160,19 +173,18 @@ describe('Shop2', () => {
         ],
       }),
     );
-    const { container } = render(<Shop2 />);
+    const { container } = renderShop();
     fireEvent.click(
       await screen.findByRole('button', { name: 'View Triple Truchet Tile' }),
     );
-    expect(screen.getByRole('button', { name: 'Buy now' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Add to cart' })).toBeDisabled();
     expect(screen.getByText(/not available to buy online yet/)).toBeVisible();
-    expect(screen.queryByLabelText('Deliver to')).not.toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
 
   it('has no accessibility violations in the list or product details', async () => {
     mockShop();
-    const { container } = render(<Shop2 />);
+    const { container } = renderShop();
     await screen.findByRole('heading', { name: 'SK100' });
     await expectNoA11yViolations(container);
     fireEvent.click(
@@ -183,7 +195,7 @@ describe('Shop2', () => {
 
   it('has no accessibility violations in the error state', async () => {
     mockFetch(() => new Response(null, { status: 503 }));
-    const { container } = render(<Shop2 />);
+    const { container } = renderShop();
     await screen.findByText('The online shop is not available right now.');
     await expectNoA11yViolations(container);
   });

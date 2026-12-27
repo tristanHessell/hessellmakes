@@ -11,7 +11,7 @@ HessellMakes creates custom leather soccer balls by hand in Perth, Western Austr
 ## Project Overview
 
 This is a React and TypeScript site for the HessellMakes brand, built with [Vite](https://vite.dev).
-The site has 6 pages: Home, Portfolio, Shop, About, Design, and Order.
+The site has 7 pages: Home, Portfolio, Shop, Cart, About, Design, and Order.
 The hamburger nav links to Home, Portfolio, Shop, Order, and About.
 A visitor can reach Design only through the direct URL (see [Pages & navigation](#pages--navigation)).
 The site runs locally with hot reload, and the build produces a static bundle for upload to any CDN.
@@ -30,10 +30,15 @@ The Shop 2 page does not sell custom orders.
 
 The Square catalogue is the source of products, prices, images, and stock.
 The `/api/shop/products` function reads the catalogue and the stock counts.
-The `/api/shop/checkout` function creates a Square payment link for one variation.
+The browser stores the variation IDs and the quantities in the cart.
+The cart page at `/cart` uses noindex, and the header links to it only when the cart has a ball.
+The `/api/shop/checkout` function creates one Square payment link for all the balls in the cart.
+The function first checks that Square has enough stock of each ball.
+An order can hold 10 balls, and a buyer can order more than one of each variation.
 Square takes the price from the catalogue, so the browser cannot change it.
 The server adds a shipping fee to each payment link.
-The fee depends on the ball size and the region that the buyer selects:
+The fee is the sum of the fees for each ball.
+The fee for a ball depends on its size and the region that the buyer selects:
 
 | Ball Size | Australia | International |
 | --------- | --------- | ------------- |
@@ -47,6 +52,7 @@ The buyer can change the country.
 Square does not compare the delivery address with the selected region.
 Compare the address with the shipping fee name before you post a ball.
 To change a rate, edit `netlify/lib/shipping.ts`.
+To change how the fees combine, edit `src/api/shipping.ts`.
 
 After payment, Square returns the buyer to `/shop2?checkout=complete`.
 When the API fails, the page links to the existing Etsy shop.
@@ -276,6 +282,8 @@ This setup needs the SPA fallback rewrite rule described in [Deploying to a CDN]
   Online purchasing remains unavailable until the Square integration moves from `/shop2`.
 - `/shop2` - Shop 2, in `src/pages/Shop2.tsx`.
   This unlinked page tests the Square shop.
+- `/cart` - Cart, in `src/pages/Cart.tsx`.
+  This page lists the balls in the cart and starts the Square checkout.
 - `/about` - About, in `src/pages/About.tsx`.
   This page has a founder blurb and a portrait.
   The portrait uses `src/assets/emily.webp` and keeps the photograph's original proportions.

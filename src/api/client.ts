@@ -11,11 +11,14 @@ const API_BASE = '/api';
 
 export class ApiError extends Error {
   readonly status: number;
+  // The JSON body of the response, or null when the body is not JSON.
+  readonly body: unknown;
 
-  constructor(path: string, status: number) {
+  constructor(path: string, status: number, body: unknown = null) {
     super(`The API request to ${path} failed with status ${status}.`);
     this.name = 'ApiError';
     this.status = status;
+    this.body = body;
   }
 }
 
@@ -31,7 +34,8 @@ export async function apiRequest<T>(
   });
 
   if (!response.ok) {
-    throw new ApiError(path, response.status);
+    const body: unknown = await response.json().catch(() => null);
+    throw new ApiError(path, response.status, body);
   }
 
   return (await response.json()) as T;

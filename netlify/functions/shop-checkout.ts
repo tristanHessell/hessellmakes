@@ -1,24 +1,24 @@
 import type { Config } from '@netlify/functions';
 import { randomUUID } from 'node:crypto';
-import type { CheckoutResponse } from '../../src/api/types.ts';
+import type {
+  CheckoutResponse,
+  CheckoutUnavailableResponse,
+} from '../../src/api/types.ts';
 import {
   SquareConfigError,
-  listCatalog,
+  loadShop,
   readSquareConfig,
   squareRequest,
 } from '../lib/square.ts';
-import {
-  createPaymentLinkBody,
-  parseCheckoutRequest,
-} from '../lib/checkout.ts';
+import { parseCheckoutRequest, planCheckout } from '../lib/checkout.ts';
 
 interface PaymentLinkResponse {
   payment_link?: { url?: string };
 }
 
-// Create a Square payment link for one product variation.
+// Create a Square payment link for all the items in the cart.
 // Square takes the price from the catalogue, so the browser cannot set it.
-// The server sets the shipping fee from the ball size and the region.
+// The server sets the shipping fee from the ball sizes and the region.
 // Square checkout does not reserve stock.
 export default async function shopCheckout(
   request: Request,
@@ -34,7 +34,7 @@ export default async function shopCheckout(
     return Response.json(
       {
         error:
-          'Send a variationId, a quantity from 1 to 10, and a shipping region.',
+          'Send 1 to 10 items with a variationId and a quantity, and a shipping region.',
       },
       { status: 400 },
     );
@@ -42,26 +42,30 @@ export default async function shopCheckout(
 
   try {
     const config = readSquareConfig(process.env);
-    const origin = process.env.URL ?? new URL(request.url).origin;
-    const paymentLink = createPaymentLinkBody(
+    const { catalog, stock } = await loadShop(config);
+    // Return to the same origin, because the browser stores the cart for it.
+    const { origin } = new URL(request.url);
+    const plan = planCheckout(
       checkout,
-      await listCatalog(config),
+      catalog,
+      stock,
       config.locationId,
       `${origin}/shop2?checkout=complete`,
     );
-    if (!paymentLink) {
+    if (plan.unavailable) {
       console.error(
-        `Variation ${checkout.variationId} is not for sale or has no valid Ball Size.`,
+        `These variations are not for sale, do not have enough stock, or have no valid Ball Size: ${plan.unavailable.map(({ variationId }) => variationId).join(', ')}`,
       );
-      return Response.json(
-        { error: 'This ball is not available online.' },
-        { status: 409 },
-      );
+      const response: CheckoutUnavailableResponse = {
+        error: 'Some items are not available online.',
+        unavailable: plan.unavailable,
+      };
+      return Response.json(response, { status: 409 });
     }
     const result = await squareRequest<PaymentLinkResponse>(
       config,
       '/v2/online-checkout/payment-links',
-      { idempotency_key: randomUUID(), ...paymentLink },
+      { idempotency_key: randomUUID(), ...plan.paymentLink },
     );
     const checkoutUrl = result.payment_link?.url;
     if (!checkoutUrl) {

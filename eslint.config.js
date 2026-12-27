@@ -29,7 +29,10 @@ export default tseslint.config(
       // alongside the component, which is a common and safe pattern.
       'react-refresh/only-export-components': [
         'warn',
-        { allowConstantExport: true, allowExportNames: ['useTheme'] },
+        {
+          allowConstantExport: true,
+          allowExportNames: ['useTheme', 'useCart'],
+        },
       ],
     },
   },
