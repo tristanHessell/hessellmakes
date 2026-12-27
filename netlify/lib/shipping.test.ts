@@ -73,7 +73,7 @@ describe('readBallSize', () => {
 describe('createPaymentLinkBody', () => {
   it.each([
     ['UID-MINI', 'australia', 1, 1000],
-    ['UID-MINI', 'international', 1, 1000],
+    ['UID-MINI', 'international', 1, 2000],
     ['UID-FULL', 'australia', 1, 1500],
     ['UID-FULL', 'international', 1, 2500],
     ['UID-FULL', 'australia', 2, 3000],

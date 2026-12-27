@@ -12,7 +12,7 @@ const BALL_SIZE_ATTRIBUTE = 'Ball Size';
 
 // These rates are for one ball, in cents.
 const RATES: Record<BallSize, Record<ShippingRegion, number>> = {
-  mini: { australia: 1000, international: 1000 },
+  mini: { australia: 1000, international: 2000 },
   fullSize: { australia: 1500, international: 2500 },
 };
 

@@ -37,7 +37,7 @@ The fee depends on the ball size and the region that the buyer selects:
 
 | Ball Size | Australia | International |
 | --------- | --------- | ------------- |
-| Mini      | AUD 10    | AUD 10        |
+| Mini      | AUD 10    | AUD 20        |
 | Full Size | AUD 15    | AUD 25        |
 
 Set the `Ball Size` custom attribute of each ball to `Mini` or `Full Size` in Square.
