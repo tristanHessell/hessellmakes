@@ -41,10 +41,23 @@ export interface ShopProductsResponse {
   products: ShopProduct[];
 }
 
-export interface CheckoutRequest {
+// One order can hold this number of balls.
+export const MAX_ORDER_QUANTITY = 10;
+
+export interface CheckoutItem {
   variationId: string;
   quantity: number;
+}
+
+export interface CheckoutRequest {
+  items: CheckoutItem[];
   region: ShippingRegion;
+}
+
+// The checkout returns this body with status 409.
+export interface CheckoutUnavailableResponse {
+  error: string;
+  unavailableIds: string[];
 }
 
 export interface CheckoutResponse {

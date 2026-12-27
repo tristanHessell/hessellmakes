@@ -119,27 +119,83 @@ describe('toShopProducts', () => {
   });
 });
 
-describe('parseCheckoutRequest', () => {
-  it('accepts a valid request', () => {
+describe('settings for one location', () => {
+  function overridden(override: object) {
+    const ball = item('A');
+    ball.item_data!.variations![0].item_variation_data = {
+      name: 'Regular',
+      price_money: { amount: 25000, currency: 'AUD' },
+      location_overrides: [
+        { location_id: 'OTHER', sold_out: true },
+        { location_id: LOCATION, ...override },
+      ],
+    };
+    return toShopProducts([ball], new Map([['A-V', 1]]), LOCATION)[0]
+      .variations[0];
+  }
+
+  it('reads the stock when only the location tracks it', () => {
+    expect(overridden({ track_inventory: true })).toMatchObject({
+      stock: 1,
+      available: true,
+    });
+  });
+
+  it('reads the sold-out setting and the price of the location', () => {
     expect(
-      parseCheckoutRequest({
-        variationId: 'ABC_1',
-        quantity: 2,
-        region: 'australia',
+      overridden({
+        sold_out: true,
+        price_money: { amount: 100, currency: 'AUD' },
       }),
-    ).toEqual({ variationId: 'ABC_1', quantity: 2, region: 'australia' });
+    ).toMatchObject({
+      stock: null,
+      available: false,
+      price: { amount: 100, currency: 'AUD' },
+    });
+  });
+});
+
+describe('parseCheckoutRequest', () => {
+  const region = 'australia';
+
+  it('accepts a request with 2 items', () => {
+    const request = {
+      items: [
+        { variationId: 'ABC_1', quantity: 2 },
+        { variationId: 'DEF', quantity: 1 },
+      ],
+      region,
+    };
+    expect(parseCheckoutRequest(request)).toEqual(request);
   });
 
   it.each([
     null,
     {},
-    { variationId: 'A', quantity: 0, region: 'australia' },
-    { variationId: 'A', quantity: 11, region: 'australia' },
-    { variationId: 'A', quantity: 1.5, region: 'australia' },
-    { variationId: 'A B', quantity: 1, region: 'australia' },
-    { variationId: 'A', quantity: '1', region: 'australia' },
-    { variationId: 'A', quantity: 1 },
-    { variationId: 'A', quantity: 1, region: 'moon' },
+    { items: [], region },
+    { items: {}, region },
+    { items: [null], region },
+    { items: [{ variationId: 'A', quantity: 0 }], region },
+    { items: [{ variationId: 'A', quantity: 11 }], region },
+    { items: [{ variationId: 'A', quantity: 1.5 }], region },
+    { items: [{ variationId: 'A B', quantity: 1 }], region },
+    { items: [{ variationId: 'A', quantity: '1' }], region },
+    {
+      items: [
+        { variationId: 'A', quantity: 1 },
+        { variationId: 'A', quantity: 1 },
+      ],
+      region,
+    },
+    {
+      items: [
+        { variationId: 'A', quantity: 6 },
+        { variationId: 'B', quantity: 5 },
+      ],
+      region,
+    },
+    { items: [{ variationId: 'A', quantity: 1 }] },
+    { items: [{ variationId: 'A', quantity: 1 }], region: 'moon' },
   ])('rejects %j', (body) => {
     expect(parseCheckoutRequest(body)).toBeNull();
   });

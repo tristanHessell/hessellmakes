@@ -3,18 +3,21 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { AppLayout } from './AppLayout';
+import { CartProvider } from '../cart/CartContext';
 import { ThemeProvider } from '../theme/ThemeContext';
 
 function renderAppLayout(page: ReactNode = <p>Page content</p>) {
   return render(
     <ThemeProvider>
-      <MemoryRouter initialEntries={['/']}>
-        <Routes>
-          <Route path="/" element={<AppLayout />}>
-            <Route index element={page} />
-          </Route>
-        </Routes>
-      </MemoryRouter>
+      <CartProvider>
+        <MemoryRouter initialEntries={['/']}>
+          <Routes>
+            <Route path="/" element={<AppLayout />}>
+              <Route index element={page} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </CartProvider>
     </ThemeProvider>,
   );
 }
@@ -43,6 +46,19 @@ describe('AppLayout', () => {
     expect(screen.getByRole('link', { name: /hessellmakes/i })).toHaveAttribute(
       'href',
       '/',
+    );
+  });
+
+  it('links to the cart only when the cart has an item', () => {
+    const { unmount } = renderAppLayout();
+    expect(screen.queryByRole('link', { name: /cart/i })).toBeNull();
+    unmount();
+
+    window.localStorage.setItem('hessellmakes-cart', '["A","B"]');
+    renderAppLayout();
+    expect(screen.getByRole('link', { name: 'Cart, 2 items' })).toHaveAttribute(
+      'href',
+      '/cart',
     );
   });
 

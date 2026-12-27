@@ -2,6 +2,7 @@
 // React Router's <Outlet />.
 import { Link, Outlet } from 'react-router-dom';
 import { Logo } from './Logo';
+import { CartLink } from './CartLink';
 import { NavMenu } from './NavMenu';
 import { Footer } from './Footer';
 import styles from './AppLayout.module.css';
@@ -20,7 +21,10 @@ export function AppLayout() {
             <strong>HESSELL</strong>MAKES
           </span>
         </Link>
-        <NavMenu />
+        <div className={styles.actions}>
+          <CartLink />
+          <NavMenu />
+        </div>
       </header>
 
       <main id="main-content" tabIndex={-1}>

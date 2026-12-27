@@ -36,6 +36,13 @@
   border-bottom: 1px solid var(--color-border);
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
 .brand {
   display: flex;
   flex-wrap: wrap;

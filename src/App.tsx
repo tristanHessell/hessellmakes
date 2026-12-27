@@ -10,6 +10,8 @@ import { Home } from './pages/Home';
 import { Portfolio } from './pages/Portfolio';
 import { Shop } from './pages/Shop';
 import { Shop2 } from './pages/Shop2';
+import { Cart } from './pages/Cart';
+import { CartProvider } from './cart/CartContext';
 import { About } from './pages/About';
 import { Design } from './pages/Design';
 import { Order } from './pages/Order';
@@ -22,6 +24,7 @@ const pages: Record<SitePage, ComponentType> = {
   portfolio: Portfolio,
   shop: Shop,
   shop2: Shop2,
+  cart: Cart,
   about: About,
   design: Design,
   order: Order,
@@ -51,22 +54,24 @@ function LegacyGalleryRedirect() {
 function App() {
   return (
     <ThemeProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/gallery" element={<LegacyGalleryRedirect />} />
-          <Route path="/site/*" element={<LegacySiteRedirect />} />
-          <Route path="/" element={<AppLayout />}>
-            {Object.entries(siteRoutes).map(([key, { path }]) => {
-              const Page = pages[key as SitePage];
-              return path === '' ? (
-                <Route key={key} index element={<Page />} />
-              ) : (
-                <Route key={key} path={path} element={<Page />} />
-              );
-            })}
-          </Route>
-        </Routes>
-      </BrowserRouter>
+      <CartProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/gallery" element={<LegacyGalleryRedirect />} />
+            <Route path="/site/*" element={<LegacySiteRedirect />} />
+            <Route path="/" element={<AppLayout />}>
+              {Object.entries(siteRoutes).map(([key, { path }]) => {
+                const Page = pages[key as SitePage];
+                return path === '' ? (
+                  <Route key={key} index element={<Page />} />
+                ) : (
+                  <Route key={key} path={path} element={<Page />} />
+                );
+              })}
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </CartProvider>
     </ThemeProvider>
   );
 }

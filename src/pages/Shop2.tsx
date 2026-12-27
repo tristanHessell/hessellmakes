@@ -1,35 +1,15 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
-import { createCheckout, getShopProducts } from '../api/client';
-import {
-  shippingRegions,
-  type Money,
-  type ShippingRegion,
-  type ShopProduct,
-  type ShopVariation,
-} from '../api/types';
+import { Link, useSearchParams } from 'react-router-dom';
+import type { Money, ShopProduct } from '../api/types';
+import { useCart } from '../cart/CartContext';
 import { useSeo } from '../hooks/useSeo';
+import { useShopProducts } from '../hooks/useShopProducts';
 import { siteRoutes } from '../siteRoutes';
 import { ExternalLink } from '../components/ExternalLink';
+import { formatMoney } from '../utils/formatMoney';
 import styles from './Shop2.module.css';
 
 const ETSY_URL = 'https://www.etsy.com/au/shop/Hessellmakes';
-
-const REGION_LABELS: Record<ShippingRegion, string> = {
-  australia: 'Australia',
-  international: 'International',
-};
-
-type LoadState =
-  | { status: 'loading' }
-  | { status: 'error' }
-  | { status: 'ready'; products: ShopProduct[] };
-
-function formatMoney(money: Money): string {
-  return new Intl.NumberFormat('en-AU', {
-    style: 'currency',
-    currency: money.currency,
-  }).format(money.amount / 100);
-}
 
 function priceLabel(product: ShopProduct): string {
   const prices = product.variations
@@ -45,22 +25,15 @@ function isSoldOut(product: ShopProduct): boolean {
   return product.variations.every((variation) => !variation.available);
 }
 
-function checkoutCompleted(): boolean {
-  return (
-    new URLSearchParams(window.location.search).get('checkout') === 'complete'
-  );
-}
-
 export function Shop2() {
-  const [loadState, setLoadState] = useState<LoadState>({
-    status: 'loading',
-  });
+  const loadState = useShopProducts();
+  const { variationIds, isFull, addItem, removeItem, clearCart } = useCart();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [selected, setSelected] = useState<ShopProduct | null>(null);
   const [variationId, setVariationId] = useState('');
-  const [region, setRegion] = useState<ShippingRegion>('australia');
-  const [checkoutPending, setCheckoutPending] = useState(false);
-  const [checkoutFailed, setCheckoutFailed] = useState(false);
-  const [completed] = useState(checkoutCompleted);
+  const [completed] = useState(
+    () => searchParams.get('checkout') === 'complete',
+  );
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useSeo({
@@ -70,15 +43,14 @@ export function Shop2() {
       'Buy pre-made leather soccer balls from HessellMakes, hand-stitched in Perth, Western Australia.',
   });
 
+  // Square adds the parameter after a payment.
+  // Remove it, so a later page refresh does not clear a new cart.
+  const returned = searchParams.has('checkout');
   useEffect(() => {
-    const controller = new AbortController();
-    getShopProducts(controller.signal)
-      .then(({ products }) => setLoadState({ status: 'ready', products }))
-      .catch(() => {
-        if (!controller.signal.aborted) setLoadState({ status: 'error' });
-      });
-    return () => controller.abort();
-  }, []);
+    if (!returned) return;
+    if (completed) clearCart();
+    setSearchParams({}, { replace: true });
+  }, [returned, completed, clearCart, setSearchParams]);
 
   function openProduct(product: ShopProduct) {
     setSelected(product);
@@ -86,7 +58,6 @@ export function Shop2() {
       product.variations.find((variation) => variation.available) ??
       product.variations[0];
     setVariationId(firstAvailable.id);
-    setCheckoutFailed(false);
     dialogRef.current?.showModal();
   }
 
@@ -96,25 +67,15 @@ export function Shop2() {
     }
   }
 
-  async function buy(variation: ShopVariation) {
-    setCheckoutPending(true);
-    setCheckoutFailed(false);
-    try {
-      const { checkoutUrl } = await createCheckout({
-        variationId: variation.id,
-        quantity: 1,
-        region,
-      });
-      window.location.assign(checkoutUrl);
-    } catch {
-      setCheckoutFailed(true);
-      setCheckoutPending(false);
-    }
-  }
-
   const selectedVariation = selected?.variations.find(
     (variation) => variation.id === variationId,
   );
+  const canBuy = Boolean(
+    selectedVariation?.available &&
+    selectedVariation.price &&
+    selectedVariation.shipping,
+  );
+  const inCart = variationIds.includes(variationId);
 
   return (
     <div className={styles.page}>
@@ -253,27 +214,12 @@ export function Shop2() {
                   : 'Price on request'}
               </p>
               {selectedVariation?.available && selectedVariation.shipping && (
-                <>
-                  <label className={styles.optionLabel}>
-                    Deliver to
-                    <select
-                      className={styles.select}
-                      value={region}
-                      onChange={(event) =>
-                        setRegion(event.target.value as ShippingRegion)
-                      }
-                    >
-                      {shippingRegions.map((value) => (
-                        <option key={value} value={value}>
-                          {REGION_LABELS[value]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <p role="status" className={styles.priceNote}>
-                    Shipping: {formatMoney(selectedVariation.shipping[region])}
-                  </p>
-                </>
+                <p className={styles.checkoutNotice}>
+                  Shipping: {formatMoney(selectedVariation.shipping.australia)}{' '}
+                  within Australia,{' '}
+                  {formatMoney(selectedVariation.shipping.international)}{' '}
+                  international.
+                </p>
               )}
               {selectedVariation?.available && !selectedVariation.shipping && (
                 <p className={styles.checkoutNotice}>
@@ -284,28 +230,25 @@ export function Shop2() {
               <button
                 type="button"
                 className={styles.purchaseButton}
-                disabled={
-                  !selectedVariation?.available ||
-                  !selectedVariation.price ||
-                  !selectedVariation.shipping ||
-                  checkoutPending
+                disabled={!inCart && (!canBuy || isFull)}
+                onClick={() =>
+                  inCart ? removeItem(variationId) : addItem(variationId)
                 }
-                onClick={() => selectedVariation && buy(selectedVariation)}
               >
-                {selectedVariation?.available
-                  ? checkoutPending
-                    ? 'Opening checkout…'
-                    : 'Buy now'
-                  : 'Sold out'}
+                {inCart
+                  ? 'Remove from cart'
+                  : selectedVariation?.available
+                    ? 'Add to cart'
+                    : 'Sold out'}
               </button>
-              {checkoutFailed && (
-                <p role="alert" className={styles.checkoutNotice}>
-                  The checkout could not open. Please try again, or contact us
-                  through the Order page.
-                </p>
-              )}
-              <p className={styles.checkoutNotice}>
-                You will pay on a secure Square checkout page.
+              <p role="status" className={styles.checkoutNotice}>
+                {inCart && (
+                  <>
+                    This ball is in your cart.{' '}
+                    <Link to={`../${siteRoutes.cart.path}`}>View cart</Link>
+                  </>
+                )}
+                {!inCart && canBuy && isFull && 'Your cart is full.'}
               </p>
             </div>
           </div>
