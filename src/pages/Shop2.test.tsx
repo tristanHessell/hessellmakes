@@ -23,6 +23,10 @@ const products: ShopProduct[] = [
         price: { amount: 25000, currency: 'AUD' },
         stock: 1,
         available: true,
+        shipping: {
+          australia: { amount: 1500, currency: 'AUD' },
+          international: { amount: 2500, currency: 'AUD' },
+        },
       },
     ],
   },
@@ -38,6 +42,7 @@ const products: ShopProduct[] = [
         price: { amount: 30000, currency: 'AUD' },
         stock: 0,
         available: false,
+        shipping: null,
       },
     ],
   },
@@ -90,20 +95,29 @@ describe('Shop2', () => {
     );
   });
 
-  it('sends the selected variation to the checkout', async () => {
+  it('sends the selected variation and region to the checkout', async () => {
     const fetchSpy = mockShop();
     render(<Shop2 />);
     fireEvent.click(
       await screen.findByRole('button', { name: 'View Triple Truchet Tile' }),
     );
     const dialog = screen.getByRole('dialog', { name: 'Triple Truchet Tile' });
+    expect(within(dialog).getByText('Shipping: $15.00')).toBeVisible();
+    fireEvent.change(within(dialog).getByLabelText('Deliver to'), {
+      target: { value: 'international' },
+    });
+    expect(within(dialog).getByText('Shipping: $25.00')).toBeVisible();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Buy now' }));
     await waitFor(() =>
       expect(fetchSpy).toHaveBeenCalledWith(
         '/api/shop/checkout',
         expect.objectContaining({
           method: 'POST',
-          body: JSON.stringify({ variationId: 'A-V', quantity: 1 }),
+          body: JSON.stringify({
+            variationId: 'A-V',
+            quantity: 1,
+            region: 'international',
+          }),
         }),
       ),
     );
@@ -135,6 +149,25 @@ describe('Shop2', () => {
     ).toBeDisabled();
     fireEvent.click(dialog);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('disables the purchase of a ball without shipping rates', async () => {
+    const [ball] = products;
+    mockFetch(() =>
+      Response.json({
+        products: [
+          { ...ball, variations: [{ ...ball.variations[0], shipping: null }] },
+        ],
+      }),
+    );
+    const { container } = render(<Shop2 />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'View Triple Truchet Tile' }),
+    );
+    expect(screen.getByRole('button', { name: 'Buy now' })).toBeDisabled();
+    expect(screen.getByText(/not available to buy online yet/)).toBeVisible();
+    expect(screen.queryByLabelText('Deliver to')).not.toBeInTheDocument();
+    await expectNoA11yViolations(container);
   });
 
   it('has no accessibility violations in the list or product details', async () => {

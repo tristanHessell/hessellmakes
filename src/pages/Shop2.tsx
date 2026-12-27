@@ -1,12 +1,23 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { createCheckout, getShopProducts } from '../api/client';
-import type { Money, ShopProduct, ShopVariation } from '../api/types';
+import {
+  shippingRegions,
+  type Money,
+  type ShippingRegion,
+  type ShopProduct,
+  type ShopVariation,
+} from '../api/types';
 import { useSeo } from '../hooks/useSeo';
 import { siteRoutes } from '../siteRoutes';
 import { ExternalLink } from '../components/ExternalLink';
 import styles from './Shop2.module.css';
 
 const ETSY_URL = 'https://www.etsy.com/au/shop/Hessellmakes';
+
+const REGION_LABELS: Record<ShippingRegion, string> = {
+  australia: 'Australia',
+  international: 'International',
+};
 
 type LoadState =
   | { status: 'loading' }
@@ -46,6 +57,7 @@ export function Shop2() {
   });
   const [selected, setSelected] = useState<ShopProduct | null>(null);
   const [variationId, setVariationId] = useState('');
+  const [region, setRegion] = useState<ShippingRegion>('australia');
   const [checkoutPending, setCheckoutPending] = useState(false);
   const [checkoutFailed, setCheckoutFailed] = useState(false);
   const [completed] = useState(checkoutCompleted);
@@ -91,6 +103,7 @@ export function Shop2() {
       const { checkoutUrl } = await createCheckout({
         variationId: variation.id,
         quantity: 1,
+        region,
       });
       window.location.assign(checkoutUrl);
     } catch {
@@ -239,12 +252,42 @@ export function Shop2() {
                   ? formatMoney(selectedVariation.price)
                   : 'Price on request'}
               </p>
+              {selectedVariation?.available && selectedVariation.shipping && (
+                <>
+                  <label className={styles.optionLabel}>
+                    Deliver to
+                    <select
+                      className={styles.select}
+                      value={region}
+                      onChange={(event) =>
+                        setRegion(event.target.value as ShippingRegion)
+                      }
+                    >
+                      {shippingRegions.map((value) => (
+                        <option key={value} value={value}>
+                          {REGION_LABELS[value]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <p role="status" className={styles.priceNote}>
+                    Shipping: {formatMoney(selectedVariation.shipping[region])}
+                  </p>
+                </>
+              )}
+              {selectedVariation?.available && !selectedVariation.shipping && (
+                <p className={styles.checkoutNotice}>
+                  This ball is not available to buy online yet. Please contact
+                  us through the Order page.
+                </p>
+              )}
               <button
                 type="button"
                 className={styles.purchaseButton}
                 disabled={
                   !selectedVariation?.available ||
                   !selectedVariation.price ||
+                  !selectedVariation.shipping ||
                   checkoutPending
                 }
                 onClick={() => selectedVariation && buy(selectedVariation)}

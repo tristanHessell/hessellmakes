@@ -1,4 +1,5 @@
 import type { ShopProduct, ShopVariation } from '../../src/api/types.ts';
+import { readBallSize, shippingRates } from './shipping.ts';
 
 // Square sends this API version in each request.
 // Update it only after you test the shop against the new version.
@@ -80,6 +81,21 @@ export interface SquareCatalogObject {
   present_at_location_ids?: string[];
   absent_at_location_ids?: string[];
   image_data?: { url?: string };
+  custom_attribute_values?: Record<
+    string,
+    {
+      name?: string;
+      custom_attribute_definition_id?: string;
+      string_value?: string;
+      selection_uid_values?: string[];
+    }
+  >;
+  custom_attribute_definition_data?: {
+    name?: string;
+    selection_config?: {
+      allowed_selections?: { uid?: string; name?: string }[];
+    };
+  };
   item_data?: {
     name?: string;
     description_plaintext?: string;
@@ -113,7 +129,9 @@ export async function listCatalog(
   const objects: SquareCatalogObject[] = [];
   let cursor: string | undefined;
   do {
-    const query = new URLSearchParams({ types: 'ITEM,IMAGE' });
+    const query = new URLSearchParams({
+      types: 'ITEM,IMAGE,CUSTOM_ATTRIBUTE_DEFINITION',
+    });
     if (cursor) query.set('cursor', cursor);
     const page = await squareRequest<CatalogListResponse>(
       config,
@@ -214,6 +232,7 @@ export function toShopProducts(
       ).map((variation) => {
         const data = variation.item_variation_data!;
         const tracked = data.track_inventory === true;
+        const size = readBallSize(item, variation, objects);
         const count = tracked ? (stock.get(variation.id) ?? 0) : null;
         return {
           id: variation.id,
@@ -226,6 +245,7 @@ export function toShopProducts(
             : null,
           stock: count,
           available: count === null || count > 0,
+          shipping: size ? shippingRates(size) : null,
         };
       });
       const imageId = item.item_data?.image_ids?.[0];
