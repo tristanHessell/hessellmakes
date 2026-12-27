@@ -33,24 +33,41 @@ describe('packParcels', () => {
 });
 
 describe('quoteShipping', () => {
-  it('adds the price of each ball in Australia', async () => {
-    const fetchSpy = mockServices((url) => [
-      { code: 'AUS_PARCEL_EXPRESS', price: '20.00' },
-      {
-        code: 'AUS_PARCEL_REGULAR',
-        price: url.searchParams.get('weight') === '1' ? '16.00' : '11.70',
-      },
-    ]);
-    await expect(
-      quoteShipping('key', 'AU', { mini: 2, fullSize: 1 }),
-    ).resolves.toEqual({ amount: 3940, currency: 'AUD' });
-    expect(fetchSpy).toHaveBeenCalledTimes(2);
-    expect(fetchSpy).toHaveBeenCalledWith(
-      expect.stringContaining('length=25&width=25&height=25&weight=1'),
-      expect.objectContaining({
-        headers: expect.objectContaining({ 'AUTH-KEY': 'key' }),
-      }),
-    );
+  it.each([
+    [{ mini: 1, fullSize: 0 }, 1170, ['15x15x15 0.5']],
+    [{ mini: 2, fullSize: 0 }, 1600, ['30x15x15 1']],
+    [{ mini: 3, fullSize: 0 }, 2025, ['45x15x15 1.5']],
+    [{ mini: 4, fullSize: 0 }, 2445, ['30x30x15 2']],
+    [{ mini: 10, fullSize: 0 }, 6490, ['30x30x15 2', '30x15x15 1']],
+    [{ mini: 0, fullSize: 2 }, 3200, ['25x25x25 1']],
+    [{ mini: 2, fullSize: 1 }, 3200, ['30x15x15 1', '25x25x25 1']],
+  ])('prices %j in Australia as %i cents', async (balls, amount, boxes) => {
+    const prices: Record<string, string> = {
+      '0.5': '11.70',
+      '1': '16.00',
+      '1.5': '20.25',
+      '2': '24.45',
+    };
+    const requests: string[] = [];
+    const fetchSpy = mockServices(({ searchParams: query }) => {
+      const weight = query.get('weight')!;
+      const sides = ['length', 'width', 'height'].map((side) =>
+        query.get(side),
+      );
+      requests.push(`${sides.join('x')} ${weight}`);
+      return [
+        { code: 'AUS_PARCEL_EXPRESS', price: '99.00' },
+        { code: 'AUS_PARCEL_REGULAR', price: prices[weight] },
+      ];
+    });
+    await expect(quoteShipping('key', 'AU', balls)).resolves.toEqual({
+      amount,
+      currency: 'AUD',
+    });
+    expect(requests).toEqual(boxes);
+    expect(fetchSpy.mock.calls[0][1]).toMatchObject({
+      headers: { 'AUTH-KEY': 'key' },
+    });
   });
 
   it('uses the combined weight for another country', async () => {

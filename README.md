@@ -40,7 +40,8 @@ The server adds a shipping fee to each payment link.
 The [Australia Post PAC API](https://developers.auspost.com.au/apis/pac/reference) calculates the fee from the country that the buyer selects.
 These rules apply:
 
-- In Australia, each ball is one Parcel Post parcel, and the fee is the sum of the prices.
+- In Australia, each full size ball is one Parcel Post parcel, and one parcel holds up to 4 mini balls.
+  The fee is the sum of the parcel prices.
 - For other countries, the balls go into as few parcels as possible.
   Australia Post permits a length of 105 cm and a weight of 20 kg for each parcel.
 - For other countries, the fee uses the Standard service.
@@ -49,7 +50,7 @@ These rules apply:
 
 The API gives retail prices, without a business discount.
 The box size and the packed weight of each ball are in `netlify/lib/auspost.ts`.
-A packed ball that weighs more than 1 kg needs a code change, because the price can then change with the distance.
+A domestic box with a cubic weight of more than 5 kg needs a code change, because its price changes with the distance.
 
 Set the `Ball Size` custom attribute of each ball to `Mini` or `Full Size` in Square.
 The shop shows a ball without a valid size, but a buyer cannot purchase it.
