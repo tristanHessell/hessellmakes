@@ -1,25 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, createCheckout } from '../api/client';
-import { totalShipping } from '../api/shipping';
 import {
+  AUSTRALIA,
   MAX_ORDER_QUANTITY,
-  shippingRegions,
+  type BallCounts,
   type CheckoutItem,
   type CheckoutUnavailableResponse,
-  type ShippingRegion,
 } from '../api/types';
 import { useCart } from '../cart/CartContext';
 import { useSeo } from '../hooks/useSeo';
+import { useShippingCountries } from '../hooks/useShippingCountries';
+import { useShippingQuote } from '../hooks/useShippingQuote';
 import { useShopProducts } from '../hooks/useShopProducts';
 import { siteRoutes } from '../siteRoutes';
 import { formatMoney } from '../utils/formatMoney';
 import styles from './Cart.module.css';
-
-const REGION_LABELS: Record<ShippingRegion, string> = {
-  australia: 'Australia',
-  international: 'International',
-};
 
 function readUnavailable(error: unknown): CheckoutItem[] {
   if (!(error instanceof ApiError) || error.status !== 409) return [];
@@ -30,7 +26,8 @@ function readUnavailable(error: unknown): CheckoutItem[] {
 export function Cart() {
   const { items, count, setQuantity } = useCart();
   const shop = useShopProducts();
-  const [region, setRegion] = useState<ShippingRegion>('australia');
+  const { countries, failed: countriesFailed } = useShippingCountries();
+  const [country, setCountry] = useState(AUSTRALIA);
   const [checkoutPending, setCheckoutPending] = useState(false);
   const [checkoutFailed, setCheckoutFailed] = useState(false);
   // The checkout function can know a newer stock count than the product list.
@@ -61,7 +58,7 @@ export function Cart() {
     );
     const variation = product?.variations.find((item) => item.id === id);
     const price = variation?.price;
-    const shipping = variation?.shipping;
+    const ballSize = variation?.ballSize;
     const limit = variation?.available
       ? (unavailable.find(({ variationId }) => variationId === id)?.quantity ??
         variation.stock ??
@@ -74,21 +71,21 @@ export function Cart() {
       option:
         product && product.variations.length > 1 ? variation?.name : undefined,
       imageUrl: product?.imageUrl,
-      sale: price && shipping && limit > 0 ? { price, shipping, limit } : null,
+      sale: price && ballSize && limit > 0 ? { price, ballSize, limit } : null,
     };
   });
-  // Make one entry for each ball, because each ball has a shipping fee.
-  const balls = lines.flatMap(({ sale, quantity }) =>
-    sale ? Array.from({ length: quantity }, () => sale) : [],
-  );
   const canCheckout =
     lines.length > 0 &&
     lines.every(({ sale, quantity }) => sale && quantity <= sale.limit);
-  const subtotal = balls.reduce((total, { price }) => total + price.amount, 0);
-  const shippingTotal = totalShipping(
-    balls.map(({ shipping }) => shipping[region]),
-  );
-  const { currency } = shippingTotal;
+  let subtotal = 0;
+  const balls: BallCounts = { mini: 0, fullSize: 0 };
+  for (const { sale, quantity } of lines) {
+    if (!sale || !canCheckout) continue;
+    subtotal += sale.price.amount * quantity;
+    balls[sale.ballSize] += quantity;
+  }
+  const { quote, retry } = useShippingQuote(country, balls);
+  const currency = 'AUD';
 
   // List the quantities that the stock and the cart limit permit.
   // Include the current quantity, because the stock can drop below it.
@@ -113,7 +110,7 @@ export function Cart() {
     try {
       const { checkoutUrl } = await createCheckout({
         items,
-        region,
+        country,
       });
       window.location.assign(checkoutUrl);
     } catch (error) {
@@ -211,22 +208,30 @@ export function Cart() {
             </p>
           )}
 
-          <label className={styles.region}>
+          <label className={styles.country}>
             Deliver to
             <select
-              value={region}
+              value={country}
               disabled={checkoutPending}
-              onChange={(event) =>
-                setRegion(event.target.value as ShippingRegion)
-              }
+              onChange={(event) => {
+                setCountry(event.target.value);
+                setCheckoutFailed(false);
+              }}
             >
-              {shippingRegions.map((value) => (
-                <option key={value} value={value}>
-                  {REGION_LABELS[value]}
+              {countries.map(({ code, name }) => (
+                <option key={code} value={code}>
+                  {name}
                 </option>
               ))}
             </select>
           </label>
+
+          {countriesFailed && (
+            <p role="alert" className={styles.notice}>
+              The other countries could not load. Reload the page to deliver
+              outside Australia.
+            </p>
+          )}
 
           {canCheckout && (
             <dl className={styles.totals}>
@@ -236,24 +241,54 @@ export function Cart() {
               </div>
               <div>
                 <dt>Shipping</dt>
-                <dd>{formatMoney(shippingTotal)}</dd>
-              </div>
-              <div className={styles.total}>
-                <dt>Total</dt>
-                <dd>
-                  {formatMoney({
-                    amount: subtotal + shippingTotal.amount,
-                    currency,
-                  })}
+                <dd aria-live="polite">
+                  {quote.status === 'ready' && formatMoney(quote.shipping)}
+                  {quote.status === 'loading' && 'Calculating…'}
+                  {(quote.status === 'error' ||
+                    quote.status === 'undeliverable') &&
+                    'Not available'}
                 </dd>
               </div>
+              {quote.status === 'ready' && (
+                <div className={styles.total}>
+                  <dt>Total</dt>
+                  <dd>
+                    {formatMoney({
+                      amount: subtotal + quote.shipping.amount,
+                      currency,
+                    })}
+                  </dd>
+                </div>
+              )}
             </dl>
+          )}
+
+          {canCheckout && quote.status === 'undeliverable' && (
+            <p role="alert" className={styles.notice}>
+              Australia Post does not deliver to this country right now. Please
+              contact us through the Order page.
+            </p>
+          )}
+
+          {canCheckout && quote.status === 'error' && (
+            <div role="alert" className={styles.notice}>
+              <p>The shipping price could not load.</p>
+              <button
+                type="button"
+                className={styles.retryButton}
+                onClick={retry}
+              >
+                Try again
+              </button>
+            </div>
           )}
 
           <button
             type="button"
             className={styles.checkoutButton}
-            disabled={!canCheckout || checkoutPending}
+            disabled={
+              !canCheckout || quote.status !== 'ready' || checkoutPending
+            }
             onClick={checkout}
           >
             {checkoutPending ? 'Opening checkout…' : 'Checkout'}

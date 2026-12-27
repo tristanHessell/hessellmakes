@@ -1,4 +1,4 @@
-import { planCheckout } from './checkout.ts';
+import { checkOrder, paymentLink } from './checkout.ts';
 import { readBallSize } from './shipping.ts';
 import { toShopProducts, type SquareCatalogObject } from './square.ts';
 
@@ -70,7 +70,7 @@ describe('readBallSize', () => {
   });
 });
 
-describe('planCheckout', () => {
+describe('checkOrder', () => {
   function tracked(id: string, uid: string): SquareCatalogObject {
     const { item, variation } = ball(selection(uid));
     item.id = id;
@@ -91,72 +91,27 @@ describe('planCheckout', () => {
     ['NONE-V', 1],
   ]);
 
-  function plan(
-    items: [string, number][],
-    region: 'australia' | 'international' = 'australia',
-    counts = stock,
-  ) {
-    return planCheckout(
-      {
-        items: items.map(([variationId, quantity]) => ({
-          variationId,
-          quantity,
-        })),
-        region,
-      },
+  function check(items: [string, number][], counts = stock) {
+    return checkOrder(
+      items.map(([variationId, quantity]) => ({ variationId, quantity })),
       catalog,
       counts,
       LOCATION,
-      REDIRECT,
     );
   }
 
-  it('creates one order with the sum of the shipping fees', () => {
+  it('counts the balls of each size', () => {
     expect(
-      plan([
+      check([
         ['MINI-V', 2],
         ['FULL-V', 1],
       ]),
-    ).toEqual({
-      paymentLink: {
-        order: {
-          location_id: LOCATION,
-          line_items: [
-            { catalog_object_id: 'MINI-V', quantity: '2' },
-            { catalog_object_id: 'FULL-V', quantity: '1' },
-          ],
-        },
-        checkout_options: {
-          redirect_url: REDIRECT,
-          ask_for_shipping_address: true,
-          shipping_fee: {
-            name: 'Shipping within Australia',
-            charge: { amount: 3500, currency: 'AUD' },
-          },
-        },
-        pre_populated_data: { buyer_address: { country: 'AU' } },
-      },
-    });
-  });
-
-  it.each([
-    ['MINI-V', 'australia', 1000],
-    ['MINI-V', 'international', 2000],
-    ['FULL-V', 'australia', 1500],
-    ['FULL-V', 'international', 2500],
-  ] as const)('charges %s to %s as %i cents', (id, region, amount) => {
-    const { paymentLink } = plan([[id, 1]], region);
-    expect(paymentLink?.checkout_options.shipping_fee.charge.amount).toBe(
-      amount,
-    );
-    expect(paymentLink && 'pre_populated_data' in paymentLink).toBe(
-      region === 'australia',
-    );
+    ).toEqual({ balls: { mini: 2, fullSize: 1 } });
   });
 
   it('returns each item that the shop cannot sell', () => {
     expect(
-      plan([
+      check([
         ['MINI-V', 1],
         ['FULL-V', 2],
         ['NONE-V', 1],
@@ -169,17 +124,52 @@ describe('planCheckout', () => {
         { variationId: 'OTHER', quantity: 0 },
       ],
     });
-    expect(plan([['MINI-V', 1]], 'australia', new Map())).toEqual({
+    expect(check([['MINI-V', 1]], new Map())).toEqual({
       unavailable: [{ variationId: 'MINI-V', quantity: 0 }],
     });
   });
 });
 
-it('adds the shipping rates to a shop product', () => {
+describe('paymentLink', () => {
+  const items = [
+    { variationId: 'MINI-V', quantity: 2 },
+    { variationId: 'FULL-V', quantity: 1 },
+  ];
+  const shipping = { amount: 5010, currency: 'AUD' };
+
+  it('creates one order with the shipping fee and the country', () => {
+    expect(
+      paymentLink({ items, country: 'NZ' }, shipping, LOCATION, REDIRECT),
+    ).toEqual({
+      order: {
+        location_id: LOCATION,
+        line_items: [
+          { catalog_object_id: 'MINI-V', quantity: '2' },
+          { catalog_object_id: 'FULL-V', quantity: '1' },
+        ],
+      },
+      checkout_options: {
+        redirect_url: REDIRECT,
+        ask_for_shipping_address: true,
+        shipping_fee: { name: 'Shipping to New Zealand', charge: shipping },
+      },
+      pre_populated_data: { buyer_address: { country: 'NZ' } },
+    });
+  });
+
+  it('does not send a country code that is not an ISO code', () => {
+    const link = paymentLink(
+      { items, country: 'KV' },
+      shipping,
+      LOCATION,
+      REDIRECT,
+    );
+    expect(link).not.toHaveProperty('pre_populated_data');
+  });
+});
+
+it('adds the ball size to a shop product', () => {
   const { item } = ball(selection('UID-FULL'));
   const [product] = toShopProducts([item, definition], new Map(), LOCATION);
-  expect(product.variations[0].shipping).toEqual({
-    australia: { amount: 1500, currency: 'AUD' },
-    international: { amount: 2500, currency: 'AUD' },
-  });
+  expect(product.variations[0].ballSize).toBe('fullSize');
 });

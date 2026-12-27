@@ -1,7 +1,10 @@
 import type {
+  BallCounts,
   CheckoutRequest,
   CheckoutResponse,
   HealthResponse,
+  ShippingCountriesResponse,
+  ShippingQuoteResponse,
   ShopProductsResponse,
 } from './types.ts';
 
@@ -49,6 +52,27 @@ export function getShopProducts(
   signal?: AbortSignal,
 ): Promise<ShopProductsResponse> {
   return apiRequest<ShopProductsResponse>('/shop/products', { signal });
+}
+
+export function getShippingCountries(
+  signal?: AbortSignal,
+): Promise<ShippingCountriesResponse> {
+  return apiRequest<ShippingCountriesResponse>('/shop/countries', { signal });
+}
+
+export function getShippingQuote(
+  country: string,
+  { mini, fullSize }: BallCounts,
+  signal?: AbortSignal,
+): Promise<ShippingQuoteResponse> {
+  const query = new URLSearchParams({
+    country,
+    mini: String(mini),
+    fullSize: String(fullSize),
+  });
+  return apiRequest<ShippingQuoteResponse>(`/shop/shipping?${query}`, {
+    signal,
+  });
 }
 
 export function createCheckout(

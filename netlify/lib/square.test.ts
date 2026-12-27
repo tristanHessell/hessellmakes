@@ -85,7 +85,7 @@ describe('toShopProducts', () => {
             price: { amount: 25000, currency: 'AUD' },
             stock: 2,
             available: true,
-            shipping: null,
+            ballSize: null,
           },
         ],
       },
@@ -156,7 +156,7 @@ describe('settings for one location', () => {
 });
 
 describe('parseCheckoutRequest', () => {
-  const region = 'australia';
+  const country = 'AU';
 
   it('accepts a request with 2 items', () => {
     const request = {
@@ -164,7 +164,7 @@ describe('parseCheckoutRequest', () => {
         { variationId: 'ABC_1', quantity: 2 },
         { variationId: 'DEF', quantity: 1 },
       ],
-      region,
+      country,
     };
     expect(parseCheckoutRequest(request)).toEqual(request);
   });
@@ -172,30 +172,30 @@ describe('parseCheckoutRequest', () => {
   it.each([
     null,
     {},
-    { items: [], region },
-    { items: {}, region },
-    { items: [null], region },
-    { items: [{ variationId: 'A', quantity: 0 }], region },
-    { items: [{ variationId: 'A', quantity: 11 }], region },
-    { items: [{ variationId: 'A', quantity: 1.5 }], region },
-    { items: [{ variationId: 'A B', quantity: 1 }], region },
-    { items: [{ variationId: 'A', quantity: '1' }], region },
+    { items: [], country },
+    { items: {}, country },
+    { items: [null], country },
+    { items: [{ variationId: 'A', quantity: 0 }], country },
+    { items: [{ variationId: 'A', quantity: 11 }], country },
+    { items: [{ variationId: 'A', quantity: 1.5 }], country },
+    { items: [{ variationId: 'A B', quantity: 1 }], country },
+    { items: [{ variationId: 'A', quantity: '1' }], country },
     {
       items: [
         { variationId: 'A', quantity: 1 },
         { variationId: 'A', quantity: 1 },
       ],
-      region,
+      country,
     },
     {
       items: [
         { variationId: 'A', quantity: 6 },
         { variationId: 'B', quantity: 5 },
       ],
-      region,
+      country,
     },
     { items: [{ variationId: 'A', quantity: 1 }] },
-    { items: [{ variationId: 'A', quantity: 1 }], region: 'moon' },
+    { items: [{ variationId: 'A', quantity: 1 }], country: 'moon' },
   ])('rejects %j', (body) => {
     expect(parseCheckoutRequest(body)).toBeNull();
   });

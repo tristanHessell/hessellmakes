@@ -19,10 +19,7 @@ const products: ShopProduct[] = [
         price: { amount: 25000, currency: 'AUD' },
         stock: 2,
         available: true,
-        shipping: {
-          australia: { amount: 1500, currency: 'AUD' },
-          international: { amount: 2500, currency: 'AUD' },
-        },
+        ballSize: 'fullSize',
       },
     ],
   },
@@ -38,7 +35,7 @@ const products: ShopProduct[] = [
         price: { amount: 30000, currency: 'AUD' },
         stock: 0,
         available: false,
-        shipping: null,
+        ballSize: null,
       },
     ],
   },
@@ -114,7 +111,9 @@ describe('Shop2', () => {
     );
     const dialog = screen.getByRole('dialog', { name: 'Triple Truchet Tile' });
     expect(
-      within(dialog).getByText(/\$15.00 within Australia, \$25.00/),
+      within(dialog).getByText(
+        /cart shows the shipping price for your country/,
+      ),
     ).toBeVisible();
     fireEvent.click(
       within(dialog).getByRole('button', { name: 'Add to cart' }),
@@ -164,12 +163,12 @@ describe('Shop2', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('disables the purchase of a ball without shipping rates', async () => {
+  it('disables the purchase of a ball without a size', async () => {
     const [ball] = products;
     mockFetch(() =>
       Response.json({
         products: [
-          { ...ball, variations: [{ ...ball.variations[0], shipping: null }] },
+          { ...ball, variations: [{ ...ball.variations[0], ballSize: null }] },
         ],
       }),
     );

@@ -1,10 +1,12 @@
 import {
   MAX_ORDER_QUANTITY,
-  shippingRegions,
+  type BallCounts,
   type CheckoutItem,
   type CheckoutRequest,
+  type Money,
 } from '../../src/api/types.ts';
-import { readBallSize, shippingFee, type BallSize } from './shipping.ts';
+import { isCountryCode } from './auspost.ts';
+import { readBallSize } from './shipping.ts';
 import {
   sellableItems,
   sellableVariations,
@@ -34,9 +36,9 @@ function parseItem(value: unknown): CheckoutItem | null {
 // Return a valid checkout request, or null for a bad request body.
 export function parseCheckoutRequest(body: unknown): CheckoutRequest | null {
   if (typeof body !== 'object' || body === null) return null;
-  const { items, region } = body as Record<string, unknown>;
-  const validRegion = shippingRegions.find((value) => value === region);
-  if (!validRegion || !Array.isArray(items) || items.length === 0) return null;
+  const { items, country } = body as Record<string, unknown>;
+  if (!isCountryCode(country)) return null;
+  if (!Array.isArray(items) || items.length === 0) return null;
   if (items.length > MAX_ORDER_QUANTITY) return null;
 
   const validItems: CheckoutItem[] = [];
@@ -50,18 +52,17 @@ export function parseCheckoutRequest(body: unknown): CheckoutRequest | null {
   }
   const total = validItems.reduce((sum, { quantity }) => sum + quantity, 0);
   if (total > MAX_ORDER_QUANTITY) return null;
-  return { items: validItems, region: validRegion };
+  return { items: validItems, country };
 }
 
-// Create the order and the checkout options for a Square payment link.
+// Count the balls of each size in an order.
 // Return the available quantities when the shop cannot supply each item.
-export function planCheckout(
-  { items, region }: CheckoutRequest,
+export function checkOrder(
+  items: CheckoutItem[],
   catalog: SquareCatalogObject[],
   stock: Map<string, number>,
   locationId: string,
-  redirectUrl: string,
-) {
+): { balls: BallCounts } | { unavailable: CheckoutItem[] } {
   const forSale = new Map(
     sellableItems(catalog, locationId).flatMap((item) =>
       sellableVariations(item, locationId).map((variation) => [
@@ -71,7 +72,7 @@ export function planCheckout(
     ),
   );
   const unavailable: CheckoutItem[] = [];
-  const sizes: BallSize[] = [];
+  const balls: BallCounts = { mini: 0, fullSize: 0 };
   for (const { variationId, quantity } of items) {
     const match = forSale.get(variationId);
     const size = match && readBallSize(match.item, match.variation, catalog);
@@ -84,28 +85,42 @@ export function planCheckout(
       unavailable.push({ variationId, quantity: level.count });
       continue;
     }
-    for (let ball = 0; ball < quantity; ball += 1) sizes.push(size);
+    balls[size] += quantity;
   }
-  if (unavailable.length > 0) return { unavailable };
+  return unavailable.length > 0 ? { unavailable } : { balls };
+}
 
+// Create the body of a Square payment link.
+export function paymentLink(
+  { items, country }: CheckoutRequest,
+  shipping: Money,
+  locationId: string,
+  redirectUrl: string,
+) {
+  // Australia Post uses some codes that are not ISO codes, for example KV.
+  // Square rejects these codes, so the buyer selects the country there.
+  const countryName = new Intl.DisplayNames('en', {
+    type: 'region',
+    fallback: 'none',
+  }).of(country);
   return {
-    paymentLink: {
-      order: {
-        location_id: locationId,
-        line_items: items.map(({ variationId, quantity }) => ({
-          catalog_object_id: variationId,
-          quantity: String(quantity),
-        })),
-      },
-      checkout_options: {
-        redirect_url: redirectUrl,
-        ask_for_shipping_address: true,
-        shipping_fee: shippingFee(sizes, region),
-      },
-      // Square shows this country first, but the buyer can change it.
-      ...(region === 'australia' && {
-        pre_populated_data: { buyer_address: { country: 'AU' } },
-      }),
+    order: {
+      location_id: locationId,
+      line_items: items.map(({ variationId, quantity }) => ({
+        catalog_object_id: variationId,
+        quantity: String(quantity),
+      })),
     },
+    checkout_options: {
+      redirect_url: redirectUrl,
+      ask_for_shipping_address: true,
+      // The name shows the country, so the owner can compare the address.
+      shipping_fee: {
+        name: `Shipping to ${countryName ?? country}`,
+        charge: shipping,
+      },
+    },
+    // Square shows this country first, but the buyer can change it.
+    ...(countryName && { pre_populated_data: { buyer_address: { country } } }),
   };
 }
