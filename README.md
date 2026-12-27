@@ -42,6 +42,8 @@ The fee depends on the ball size and the region that the buyer selects:
 
 Set the `Ball Size` custom attribute of each ball to `Mini` or `Full Size` in Square.
 The shop shows a ball without a valid size, but a buyer cannot purchase it.
+For the Australia region, the server asks Square to preselect Australia as the address country.
+The buyer can change the country.
 Square does not compare the delivery address with the selected region.
 Compare the address with the shipping fee name before you post a ball.
 To change a rate, edit `netlify/lib/shipping.ts`.

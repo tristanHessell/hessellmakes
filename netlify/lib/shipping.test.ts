@@ -105,6 +105,9 @@ describe('createPaymentLinkBody', () => {
             charge: { amount, currency: 'AUD' },
           },
         },
+        ...(region === 'australia' && {
+          pre_populated_data: { buyer_address: { country: 'AU' } },
+        }),
       });
     },
   );

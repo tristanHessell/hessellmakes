@@ -58,6 +58,10 @@ export function createPaymentLinkBody(
         ask_for_shipping_address: true,
         shipping_fee: shippingFee(size, region, quantity),
       },
+      // Square shows this country first, but the buyer can change it.
+      ...(region === 'australia' && {
+        pre_populated_data: { buyer_address: { country: 'AU' } },
+      }),
     };
   }
   return null;
