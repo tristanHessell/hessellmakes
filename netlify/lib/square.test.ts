@@ -85,6 +85,7 @@ describe('toShopProducts', () => {
             price: { amount: 25000, currency: 'AUD' },
             stock: 2,
             available: true,
+            shipping: null,
           },
         ],
       },
@@ -120,19 +121,25 @@ describe('toShopProducts', () => {
 
 describe('parseCheckoutRequest', () => {
   it('accepts a valid request', () => {
-    expect(parseCheckoutRequest({ variationId: 'ABC_1', quantity: 2 })).toEqual(
-      { variationId: 'ABC_1', quantity: 2 },
-    );
+    expect(
+      parseCheckoutRequest({
+        variationId: 'ABC_1',
+        quantity: 2,
+        region: 'australia',
+      }),
+    ).toEqual({ variationId: 'ABC_1', quantity: 2, region: 'australia' });
   });
 
   it.each([
     null,
     {},
-    { variationId: 'A', quantity: 0 },
-    { variationId: 'A', quantity: 11 },
-    { variationId: 'A', quantity: 1.5 },
-    { variationId: 'A B', quantity: 1 },
-    { variationId: 'A', quantity: '1' },
+    { variationId: 'A', quantity: 0, region: 'australia' },
+    { variationId: 'A', quantity: 11, region: 'australia' },
+    { variationId: 'A', quantity: 1.5, region: 'australia' },
+    { variationId: 'A B', quantity: 1, region: 'australia' },
+    { variationId: 'A', quantity: '1', region: 'australia' },
+    { variationId: 'A', quantity: 1 },
+    { variationId: 'A', quantity: 1, region: 'moon' },
   ])('rejects %j', (body) => {
     expect(parseCheckoutRequest(body)).toBeNull();
   });

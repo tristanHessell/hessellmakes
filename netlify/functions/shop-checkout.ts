@@ -3,10 +3,14 @@ import { randomUUID } from 'node:crypto';
 import type { CheckoutResponse } from '../../src/api/types.ts';
 import {
   SquareConfigError,
+  listCatalog,
   readSquareConfig,
   squareRequest,
 } from '../lib/square.ts';
-import { parseCheckoutRequest } from '../lib/checkout.ts';
+import {
+  createPaymentLinkBody,
+  parseCheckoutRequest,
+} from '../lib/checkout.ts';
 
 interface PaymentLinkResponse {
   payment_link?: { url?: string };
@@ -14,6 +18,7 @@ interface PaymentLinkResponse {
 
 // Create a Square payment link for one product variation.
 // Square takes the price from the catalogue, so the browser cannot set it.
+// The server sets the shipping fee from the ball size and the region.
 // Square checkout does not reserve stock.
 export default async function shopCheckout(
   request: Request,
@@ -27,7 +32,10 @@ export default async function shopCheckout(
   const checkout = parseCheckoutRequest(body);
   if (!checkout) {
     return Response.json(
-      { error: 'Send a variationId and a quantity from 1 to 10.' },
+      {
+        error:
+          'Send a variationId, a quantity from 1 to 10, and a shipping region.',
+      },
       { status: 400 },
     );
   }
@@ -35,25 +43,25 @@ export default async function shopCheckout(
   try {
     const config = readSquareConfig(process.env);
     const origin = process.env.URL ?? new URL(request.url).origin;
+    const paymentLink = createPaymentLinkBody(
+      checkout,
+      await listCatalog(config),
+      config.locationId,
+      `${origin}/shop2?checkout=complete`,
+    );
+    if (!paymentLink) {
+      console.error(
+        `Variation ${checkout.variationId} is not for sale or has no valid Ball Size.`,
+      );
+      return Response.json(
+        { error: 'This ball is not available online.' },
+        { status: 409 },
+      );
+    }
     const result = await squareRequest<PaymentLinkResponse>(
       config,
       '/v2/online-checkout/payment-links',
-      {
-        idempotency_key: randomUUID(),
-        order: {
-          location_id: config.locationId,
-          line_items: [
-            {
-              catalog_object_id: checkout.variationId,
-              quantity: String(checkout.quantity),
-            },
-          ],
-        },
-        checkout_options: {
-          redirect_url: `${origin}/shop2?checkout=complete`,
-          ask_for_shipping_address: true,
-        },
-      },
+      { idempotency_key: randomUUID(), ...paymentLink },
     );
     const checkoutUrl = result.payment_link?.url;
     if (!checkoutUrl) {

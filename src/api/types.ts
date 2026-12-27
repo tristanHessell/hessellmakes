@@ -11,6 +11,12 @@ export interface Money {
   currency: string;
 }
 
+export const shippingRegions = ['australia', 'international'] as const;
+
+export type ShippingRegion = (typeof shippingRegions)[number];
+
+export type ShippingRates = Record<ShippingRegion, Money>;
+
 export interface ShopVariation {
   id: string;
   name: string;
@@ -18,6 +24,9 @@ export interface ShopVariation {
   // The value is null when Square does not track stock for the variation.
   stock: number | null;
   available: boolean;
+  // The value is null when Square has no valid ball size for the variation.
+  // The shop does not sell a variation without shipping rates.
+  shipping: ShippingRates | null;
 }
 
 export interface ShopProduct {
@@ -35,6 +44,7 @@ export interface ShopProductsResponse {
 export interface CheckoutRequest {
   variationId: string;
   quantity: number;
+  region: ShippingRegion;
 }
 
 export interface CheckoutResponse {
