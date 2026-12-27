@@ -43,7 +43,7 @@ These rules apply:
 - In Australia, each full size ball is one Parcel Post parcel, and one parcel holds up to 4 mini balls.
   The fee is the sum of the parcel prices.
 - For other countries, the balls go into as few parcels as possible.
-  Australia Post permits a length of 105 cm and a weight of 20 kg for each parcel.
+  Australia Post permits a length of 105 cm, a girth of 140 cm, and a weight of 20 kg for each parcel.
 - For other countries, the fee uses the Standard service.
   A country without the Standard service uses Express, or Courier when it has no Express service.
 - The buyer cannot check out when Australia Post does not deliver to the country, or when the API fails.

@@ -40,11 +40,13 @@ const DOMESTIC_BOXES: Record<BallSize, [number, number, number][]> = {
   fullSize: [[25, 25, 25]],
 };
 
-// An international parcel can be 105 cm long and can weigh 20 kg.
-// A row of boxes is the parcel shape that these limits permit.
-// The API does not check the length, because it does not ask for it.
+// An international parcel can be 105 cm long, with a girth of 140 cm.
+// The API does not check these limits, because it does not ask for the size.
+// The balls go in layers along the length of the parcel.
+// A layer is 1 full size ball, or 4 mini balls in a 30 cm square.
+// The widest layer has a girth of 120 cm, and 10 balls weigh less than 20 kg.
 const MAX_LENGTH = 105;
-const MAX_GRAMS = 20_000;
+const MINIS_IN_LAYER = 4;
 
 const DOMESTIC_SERVICES = ['AUS_PARCEL_REGULAR'];
 
@@ -121,27 +123,27 @@ async function priceParcel(
   return null;
 }
 
-// Put the boxes of an order into parcels, and return the parcel weights.
-// Put the largest boxes in first, so the order uses fewer parcels.
+// Put the balls of an order into parcels, and return the parcel weights.
+// Put the full size balls in first, and then fill the space with mini balls.
 export function packParcels({ mini, fullSize }: BallCounts): number[] {
-  const boxes = [
-    ...Array.from({ length: fullSize }, () => BOXES.fullSize),
-    ...Array.from({ length: mini }, () => BOXES.mini),
-  ];
-  const parcels: { length: number; grams: number }[] = [];
-  for (const { side, grams } of boxes) {
-    const parcel = parcels.find(
-      (item) =>
-        item.length + side <= MAX_LENGTH && item.grams + grams <= MAX_GRAMS,
+  const parcels: number[] = [];
+  let minisLeft = mini;
+  let fullSizeLeft = fullSize;
+  while (minisLeft + fullSizeLeft > 0) {
+    const fullSizeCount = Math.min(
+      fullSizeLeft,
+      Math.floor(MAX_LENGTH / BOXES.fullSize.side),
     );
-    if (parcel) {
-      parcel.length += side;
-      parcel.grams += grams;
-    } else {
-      parcels.push({ length: side, grams });
-    }
+    const space = MAX_LENGTH - fullSizeCount * BOXES.fullSize.side;
+    const layers = Math.floor(space / BOXES.mini.side);
+    const miniCount = Math.min(minisLeft, layers * MINIS_IN_LAYER);
+    parcels.push(
+      fullSizeCount * BOXES.fullSize.grams + miniCount * BOXES.mini.grams,
+    );
+    fullSizeLeft -= fullSizeCount;
+    minisLeft -= miniCount;
   }
-  return parcels.map(({ grams }) => grams);
+  return parcels;
 }
 
 // Get the shipping price of an order from Australia Post.

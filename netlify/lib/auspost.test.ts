@@ -26,7 +26,9 @@ describe('packParcels', () => {
     [{ mini: 0, fullSize: 4 }, [4000]],
     [{ mini: 0, fullSize: 5 }, [4000, 1000]],
     [{ mini: 2, fullSize: 3 }, [4000]],
-    [{ mini: 10, fullSize: 0 }, [3500, 1500]],
+    [{ mini: 7, fullSize: 3 }, [6500]],
+    [{ mini: 1, fullSize: 4 }, [4000, 500]],
+    [{ mini: 10, fullSize: 0 }, [5000]],
   ])('packs %j into parcels of %j grams', (balls, expected) => {
     expect(packParcels(balls)).toEqual(expected);
   });
