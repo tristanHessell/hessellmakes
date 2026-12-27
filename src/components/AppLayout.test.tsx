@@ -54,9 +54,12 @@ describe('AppLayout', () => {
     expect(screen.queryByRole('link', { name: /cart/i })).toBeNull();
     unmount();
 
-    window.localStorage.setItem('hessellmakes-cart', '["A","B"]');
+    window.localStorage.setItem(
+      'hessellmakes-cart',
+      '[{"variationId":"A","quantity":2},{"variationId":"B","quantity":1}]',
+    );
     renderAppLayout();
-    expect(screen.getByRole('link', { name: 'Cart, 2 items' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Cart, 3 items' })).toHaveAttribute(
       'href',
       '/cart',
     );

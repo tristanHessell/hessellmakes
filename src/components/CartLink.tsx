@@ -7,7 +7,7 @@ import styles from './CartLink.module.css';
 // Show the link only when the cart has an item.
 // Thus the header does not advertise the shop before its launch.
 export function CartLink() {
-  const count = useCart().variationIds.length;
+  const { count } = useCart();
   if (count === 0) return null;
   return (
     <Link

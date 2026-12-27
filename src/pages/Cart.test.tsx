@@ -12,6 +12,7 @@ function product(
   price: number,
   australia: number,
   international: number,
+  stock: number,
 ): ShopProduct {
   return {
     id,
@@ -23,7 +24,7 @@ function product(
         id: `${id}-V`,
         name: 'Regular',
         price: { amount: price, currency: 'AUD' },
-        stock: 1,
+        stock,
         available: true,
         shipping: {
           australia: { amount: australia, currency: 'AUD' },
@@ -35,12 +36,15 @@ function product(
 }
 
 const products = [
-  product('A', 30000, 1500, 2500),
-  product('B', 6500, 1000, 2000),
+  product('A', 30000, 1500, 2500, 1),
+  product('B', 6500, 1000, 2000, 3),
 ];
 
 function renderCart(ids: string[], checkout: () => Response) {
-  window.localStorage.setItem(KEY, JSON.stringify(ids));
+  window.localStorage.setItem(
+    KEY,
+    JSON.stringify(ids.map((variationId) => ({ variationId, quantity: 1 }))),
+  );
   const fetchSpy = vi
     .spyOn(window, 'fetch')
     .mockImplementation(async (input) =>
@@ -107,7 +111,10 @@ describe('Cart', () => {
 
   it('blocks the checkout until the buyer removes a sold ball', async () => {
     const { container } = renderCart(['A-V', 'B-V'], () =>
-      Response.json({ error: 'x', unavailableIds: ['A-V'] }, { status: 409 }),
+      Response.json(
+        { error: 'x', unavailable: [{ variationId: 'A-V', quantity: 0 }] },
+        { status: 409 },
+      ),
     );
     fireEvent.click(await screen.findByRole('button', { name: 'Checkout' }));
     expect(await screen.findByText('No longer available')).toBeVisible();
@@ -118,6 +125,38 @@ describe('Cart', () => {
     expect(screen.getByRole('button', { name: 'Checkout' })).toBeEnabled();
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
     expect(screen.getByText('$75.00')).toBeVisible();
+  });
+
+  it('changes the quantity up to the stock', async () => {
+    const { container, fetchSpy } = renderCart(['B-V'], () =>
+      Response.json(
+        { error: 'x', unavailable: [{ variationId: 'B-V', quantity: 2 }] },
+        { status: 409 },
+      ),
+    );
+    const quantity = await screen.findByLabelText('Quantity of Ball B');
+    expect(quantity).toHaveTextContent(/^123$/);
+    fireEvent.change(quantity, { target: { value: '3' } });
+    expect(screen.getByText('$195.00')).toBeVisible();
+    expect(screen.getByText('$30.00')).toBeVisible();
+    expect(screen.getByText('$225.00')).toBeVisible();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Checkout' }));
+    expect(await screen.findByText('Only 2 left in stock')).toBeVisible();
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/api/shop/checkout',
+      expect.objectContaining({
+        body: JSON.stringify({
+          items: [{ variationId: 'B-V', quantity: 3 }],
+          region: 'australia',
+        }),
+      }),
+    );
+    expect(screen.getByRole('button', { name: 'Checkout' })).toBeDisabled();
+    await expectNoA11yViolations(container);
+
+    fireEvent.change(quantity, { target: { value: '2' } });
+    expect(screen.getByRole('button', { name: 'Checkout' })).toBeEnabled();
   });
 
   it('blocks the checkout for a ball that left the catalogue', async () => {

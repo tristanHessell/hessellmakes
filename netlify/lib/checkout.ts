@@ -54,7 +54,7 @@ export function parseCheckoutRequest(body: unknown): CheckoutRequest | null {
 }
 
 // Create the order and the checkout options for a Square payment link.
-// Return the unavailable IDs when the shop cannot sell or ship an item.
+// Return the available quantities when the shop cannot supply each item.
 export function planCheckout(
   { items, region }: CheckoutRequest,
   catalog: SquareCatalogObject[],
@@ -70,24 +70,23 @@ export function planCheckout(
       ]),
     ),
   );
-  const unavailableIds: string[] = [];
+  const unavailable: CheckoutItem[] = [];
   const sizes: BallSize[] = [];
   for (const { variationId, quantity } of items) {
     const match = forSale.get(variationId);
     const size = match && readBallSize(match.item, match.variation, catalog);
     const level = match && stockAtLocation(match.variation, stock, locationId);
-    if (
-      !size ||
-      !level ||
-      level.soldOut ||
-      (level.count !== null && level.count < quantity)
-    ) {
-      unavailableIds.push(variationId);
+    if (!size || !level || level.soldOut) {
+      unavailable.push({ variationId, quantity: 0 });
+      continue;
+    }
+    if (level.count !== null && level.count < quantity) {
+      unavailable.push({ variationId, quantity: level.count });
       continue;
     }
     for (let ball = 0; ball < quantity; ball += 1) sizes.push(size);
   }
-  if (unavailableIds.length > 0) return { unavailableIds };
+  if (unavailable.length > 0) return { unavailable };
 
   return {
     paymentLink: {

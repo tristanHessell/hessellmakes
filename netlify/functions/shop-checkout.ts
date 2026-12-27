@@ -52,13 +52,13 @@ export default async function shopCheckout(
       config.locationId,
       `${origin}/shop2?checkout=complete`,
     );
-    if (plan.unavailableIds) {
+    if (plan.unavailable) {
       console.error(
-        `These variations are not for sale, are sold out, or have no valid Ball Size: ${plan.unavailableIds.join(', ')}`,
+        `These variations are not for sale, do not have enough stock, or have no valid Ball Size: ${plan.unavailable.map(({ variationId }) => variationId).join(', ')}`,
       );
       const response: CheckoutUnavailableResponse = {
         error: 'Some items are not available online.',
-        unavailableIds: plan.unavailableIds,
+        unavailable: plan.unavailable,
       };
       return Response.json(response, { status: 409 });
     }

@@ -30,11 +30,11 @@ The Shop 2 page does not sell custom orders.
 
 The Square catalogue is the source of products, prices, images, and stock.
 The `/api/shop/products` function reads the catalogue and the stock counts.
-The browser stores the IDs of the balls in the cart.
+The browser stores the variation IDs and the quantities in the cart.
 The cart page at `/cart` uses noindex, and the header links to it only when the cart has a ball.
 The `/api/shop/checkout` function creates one Square payment link for all the balls in the cart.
-The function first checks that each ball is in stock.
-An order can hold 10 balls, and the cart holds one of each variation.
+The function first checks that Square has enough stock of each ball.
+An order can hold 10 balls, and a buyer can order more than one of each variation.
 Square takes the price from the catalogue, so the browser cannot change it.
 The server adds a shipping fee to each payment link.
 The fee is the sum of the fees for each ball.

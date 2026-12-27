@@ -27,7 +27,7 @@ function isSoldOut(product: ShopProduct): boolean {
 
 export function Shop2() {
   const loadState = useShopProducts();
-  const { variationIds, isFull, addItem, removeItem, clearCart } = useCart();
+  const { items, isFull, setQuantity, clearCart } = useCart();
   const [searchParams, setSearchParams] = useSearchParams();
   const [selected, setSelected] = useState<ShopProduct | null>(null);
   const [variationId, setVariationId] = useState('');
@@ -75,7 +75,10 @@ export function Shop2() {
     selectedVariation.price &&
     selectedVariation.shipping,
   );
-  const inCart = variationIds.includes(variationId);
+  const inCart =
+    items.find((item) => item.variationId === variationId)?.quantity ?? 0;
+  const stock = selectedVariation?.stock ?? null;
+  const hasAllStock = canBuy && stock !== null && inCart >= stock;
 
   return (
     <div className={styles.page}>
@@ -230,25 +233,18 @@ export function Shop2() {
               <button
                 type="button"
                 className={styles.purchaseButton}
-                disabled={!inCart && (!canBuy || isFull)}
-                onClick={() =>
-                  inCart ? removeItem(variationId) : addItem(variationId)
-                }
+                disabled={!canBuy || isFull || hasAllStock}
+                onClick={() => setQuantity(variationId, inCart + 1)}
               >
-                {inCart
-                  ? 'Remove from cart'
-                  : selectedVariation?.available
-                    ? 'Add to cart'
-                    : 'Sold out'}
+                {selectedVariation?.available ? 'Add to cart' : 'Sold out'}
               </button>
               <p role="status" className={styles.checkoutNotice}>
-                {inCart && (
-                  <>
-                    This ball is in your cart.{' '}
-                    <Link to={`../${siteRoutes.cart.path}`}>View cart</Link>
-                  </>
+                {inCart > 0 && `${inCart} in your cart. `}
+                {hasAllStock && 'There are no more of this ball in stock. '}
+                {canBuy && !hasAllStock && isFull && 'Your cart is full. '}
+                {inCart > 0 && (
+                  <Link to={`../${siteRoutes.cart.path}`}>View cart</Link>
                 )}
-                {!inCart && canBuy && isFull && 'Your cart is full.'}
               </p>
             </div>
           </div>

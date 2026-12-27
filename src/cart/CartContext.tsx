@@ -7,52 +7,70 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { MAX_ORDER_QUANTITY } from '../api/types';
+import { MAX_ORDER_QUANTITY, type CheckoutItem } from '../api/types';
 
 const STORAGE_KEY = 'hessellmakes-cart';
 
 interface CartContextValue {
-  // The cart holds one of each variation, because each ball is one of a kind.
-  // It holds only IDs, so the pages always show the current Square price.
-  variationIds: string[];
+  // The cart holds only IDs and quantities.
+  // Thus the pages always show the current Square price.
+  items: CheckoutItem[];
+  // The number of balls in the cart.
+  count: number;
   isFull: boolean;
-  addItem: (variationId: string) => void;
-  removeItem: (variationId: string) => void;
+  // Set the quantity of a variation. A quantity of 0 removes it.
+  setQuantity: (variationId: string, quantity: number) => void;
   clearCart: () => void;
 }
 
 const CartContext = createContext<CartContextValue | undefined>(undefined);
 
+function countBalls(items: CheckoutItem[]): number {
+  return items.reduce((total, { quantity }) => total + quantity, 0);
+}
+
+function isCartItem(value: unknown): value is CheckoutItem {
+  if (typeof value !== 'object' || value === null) return false;
+  const { variationId, quantity } = value as Record<string, unknown>;
+  return (
+    typeof variationId === 'string' &&
+    Number.isInteger(quantity) &&
+    Number(quantity) > 0
+  );
+}
+
 // A browser can block the storage, and a visitor can edit the stored value.
-function readStoredCart(): string[] {
+function readStoredCart(): CheckoutItem[] {
   try {
     const stored: unknown = JSON.parse(
       window.localStorage.getItem(STORAGE_KEY) ?? '[]',
     );
-    if (!Array.isArray(stored)) return [];
-    const ids = stored.filter((id): id is string => typeof id === 'string');
-    return [...new Set(ids)].slice(0, MAX_ORDER_QUANTITY);
+    if (!Array.isArray(stored) || !stored.every(isCartItem)) return [];
+    const ids = new Set(stored.map(({ variationId }) => variationId));
+    const isValid =
+      ids.size === stored.length && countBalls(stored) <= MAX_ORDER_QUANTITY;
+    return isValid ? stored : [];
   } catch {
     return [];
   }
 }
 
-function storeCart(variationIds: string[]) {
+function storeCart(items: CheckoutItem[]) {
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(variationIds));
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
   } catch {
     // The cart then lasts only until the page closes.
   }
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [variationIds, setVariationIds] = useState(readStoredCart);
+  const [items, setItems] = useState(readStoredCart);
 
   // Follow the changes that the visitor makes in another tab.
   useEffect(() => {
     function handleStorage(event: StorageEvent) {
       if (event.key === STORAGE_KEY || event.key === null) {
-        setVariationIds(readStoredCart());
+        setItems(readStoredCart());
       }
     }
 
@@ -60,26 +78,31 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('storage', handleStorage);
   }, []);
 
-  const update = useCallback((next: string[]) => {
+  const update = useCallback((next: CheckoutItem[]) => {
     storeCart(next);
-    setVariationIds(next);
+    setItems(next);
   }, []);
   const clearCart = useCallback(() => update([]), [update]);
 
   const value = useMemo<CartContextValue>(() => {
-    const isFull = variationIds.length >= MAX_ORDER_QUANTITY;
+    const count = countBalls(items);
     return {
-      variationIds,
-      isFull,
-      addItem: (variationId) => {
-        if (isFull || variationIds.includes(variationId)) return;
-        update([...variationIds, variationId]);
+      items,
+      count,
+      isFull: count >= MAX_ORDER_QUANTITY,
+      setQuantity: (variationId, quantity) => {
+        const exists = items.some((item) => item.variationId === variationId);
+        const next = exists
+          ? items.map((item) =>
+              item.variationId === variationId ? { ...item, quantity } : item,
+            )
+          : [...items, { variationId, quantity }];
+        if (countBalls(next) > MAX_ORDER_QUANTITY) return;
+        update(next.filter((item) => item.quantity > 0));
       },
-      removeItem: (variationId) =>
-        update(variationIds.filter((id) => id !== variationId)),
       clearCart,
     };
-  }, [variationIds, update, clearCart]);
+  }, [items, update, clearCart]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

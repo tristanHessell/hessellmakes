@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom';
 import { ApiError, createCheckout } from '../api/client';
 import { totalShipping } from '../api/shipping';
 import {
+  MAX_ORDER_QUANTITY,
   shippingRegions,
+  type CheckoutItem,
   type CheckoutUnavailableResponse,
   type ShippingRegion,
 } from '../api/types';
@@ -19,19 +21,20 @@ const REGION_LABELS: Record<ShippingRegion, string> = {
   international: 'International',
 };
 
-function readUnavailableIds(error: unknown): string[] {
+function readUnavailable(error: unknown): CheckoutItem[] {
   if (!(error instanceof ApiError) || error.status !== 409) return [];
   const body = error.body as Partial<CheckoutUnavailableResponse> | null;
-  return body?.unavailableIds ?? [];
+  return body?.unavailable ?? [];
 }
 
 export function Cart() {
-  const { variationIds, removeItem } = useCart();
+  const { items, count, setQuantity } = useCart();
   const shop = useShopProducts();
   const [region, setRegion] = useState<ShippingRegion>('australia');
   const [checkoutPending, setCheckoutPending] = useState(false);
   const [checkoutFailed, setCheckoutFailed] = useState(false);
-  const [unavailableIds, setUnavailableIds] = useState<string[]>([]);
+  // The checkout function can know a newer stock count than the product list.
+  const [unavailable, setUnavailable] = useState<CheckoutItem[]>([]);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   useSeo({
@@ -52,34 +55,53 @@ export function Cart() {
   }, []);
 
   const products = shop.status === 'ready' ? shop.products : [];
-  const lines = variationIds.map((id) => {
+  const lines = items.map(({ variationId: id, quantity }) => {
     const product = products.find(({ variations }) =>
       variations.some((variation) => variation.id === id),
     );
     const variation = product?.variations.find((item) => item.id === id);
     const price = variation?.price;
     const shipping = variation?.shipping;
-    const canBuy =
-      variation?.available && price && shipping && !unavailableIds.includes(id);
+    const limit = variation?.available
+      ? (unavailable.find(({ variationId }) => variationId === id)?.quantity ??
+        variation.stock ??
+        MAX_ORDER_QUANTITY)
+      : 0;
     return {
       id,
+      quantity,
       name: product?.name ?? 'Ball',
       option:
         product && product.variations.length > 1 ? variation?.name : undefined,
       imageUrl: product?.imageUrl,
-      sale: canBuy ? { price, shipping } : null,
+      sale: price && shipping && limit > 0 ? { price, shipping, limit } : null,
     };
   });
-  const sales = lines.flatMap(({ sale }) => (sale ? [sale] : []));
-  const canCheckout = lines.length > 0 && sales.length === lines.length;
-  const subtotal = sales.reduce((total, { price }) => total + price.amount, 0);
+  // Make one entry for each ball, because each ball has a shipping fee.
+  const balls = lines.flatMap(({ sale, quantity }) =>
+    sale ? Array.from({ length: quantity }, () => sale) : [],
+  );
+  const canCheckout =
+    lines.length > 0 &&
+    lines.every(({ sale, quantity }) => sale && quantity <= sale.limit);
+  const subtotal = balls.reduce((total, { price }) => total + price.amount, 0);
   const shippingTotal = totalShipping(
-    sales.map(({ shipping }) => shipping[region]),
+    balls.map(({ shipping }) => shipping[region]),
   );
   const { currency } = shippingTotal;
 
+  // List the quantities that the stock and the cart limit permit.
+  // Include the current quantity, because the stock can drop below it.
+  function quantityOptions(quantity: number, limit: number): number[] {
+    const most = Math.min(limit, quantity + MAX_ORDER_QUANTITY - count);
+    return Array.from(
+      { length: Math.max(most, quantity) },
+      (_, index) => index + 1,
+    );
+  }
+
   function remove(id: string) {
-    removeItem(id);
+    setQuantity(id, 0);
     setCheckoutFailed(false);
     // The button goes away, so move the focus to a stable element.
     headingRef.current?.focus();
@@ -90,17 +112,14 @@ export function Cart() {
     setCheckoutFailed(false);
     try {
       const { checkoutUrl } = await createCheckout({
-        items: variationIds.map((variationId) => ({
-          variationId,
-          quantity: 1,
-        })),
+        items,
         region,
       });
       window.location.assign(checkoutUrl);
     } catch (error) {
-      const ids = readUnavailableIds(error);
-      setUnavailableIds(ids);
-      setCheckoutFailed(ids.length === 0);
+      const found = readUnavailable(error);
+      setUnavailable(found);
+      setCheckoutFailed(found.length === 0);
       setCheckoutPending(false);
     }
   }
@@ -126,7 +145,7 @@ export function Cart() {
       {lines.length > 0 && shop.status === 'ready' && (
         <>
           <ul className={styles.lines}>
-            {lines.map(({ id, name, option, imageUrl, sale }) => (
+            {lines.map(({ id, quantity, name, option, imageUrl, sale }) => (
               <li key={id} className={styles.line}>
                 {imageUrl && (
                   <img
@@ -141,9 +160,37 @@ export function Cart() {
                   <h2>{name}</h2>
                   {option && <p>{option}</p>}
                   <p>
-                    {sale ? formatMoney(sale.price) : 'No longer available'}
+                    {sale
+                      ? `${formatMoney(sale.price)}${quantity > 1 ? ' each' : ''}`
+                      : 'No longer available'}
                   </p>
+                  {sale && quantity > sale.limit && (
+                    <p>Only {sale.limit} left in stock</p>
+                  )}
                 </div>
+                {sale && (
+                  <label className={styles.quantity}>
+                    Quantity
+                    <select
+                      aria-label={`Quantity of ${name}`}
+                      value={quantity}
+                      disabled={checkoutPending}
+                      onChange={(event) =>
+                        setQuantity(id, Number(event.target.value))
+                      }
+                    >
+                      {quantityOptions(quantity, sale.limit).map((value) => (
+                        <option
+                          key={value}
+                          value={value}
+                          disabled={value > sale.limit}
+                        >
+                          {value}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 <button
                   type="button"
                   className={styles.removeButton}
@@ -159,8 +206,8 @@ export function Cart() {
 
           {!canCheckout && (
             <p role="alert" className={styles.notice}>
-              Some of your balls are no longer available. Remove them to
-              continue to checkout.
+              Some of your balls are no longer available. Change the quantity or
+              remove them to continue to checkout.
             </p>
           )}
 

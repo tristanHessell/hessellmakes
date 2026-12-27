@@ -4,12 +4,18 @@ import { CartProvider, useCart } from './CartContext';
 const KEY = 'hessellmakes-cart';
 
 function Probe() {
-  const { variationIds, isFull, addItem, removeItem } = useCart();
+  const { items, count, isFull, setQuantity } = useCart();
   return (
     <>
-      <output>{variationIds.join(',')}</output>
-      <button onClick={() => addItem('B')}>Add</button>
-      <button onClick={() => removeItem('A')}>Remove</button>
+      <output>
+        {items.map((item) => `${item.variationId}${item.quantity}`).join(',')}
+      </output>
+      <p>Count {count}</p>
+      {[0, 2, 9, 10].map((quantity) => (
+        <button key={quantity} onClick={() => setQuantity('B', quantity)}>
+          Set {quantity}
+        </button>
+      ))}
       {isFull && <p>Full</p>}
     </>
   );
@@ -24,40 +30,48 @@ function renderCart(stored?: string) {
   );
 }
 
+const oneA = '[{"variationId":"A","quantity":1}]';
+
 describe('CartProvider', () => {
   beforeEach(() => window.localStorage.clear());
   afterEach(() => window.localStorage.clear());
 
-  it('stores each ball once', () => {
-    renderCart('["A"]');
-    fireEvent.click(screen.getByText('Add'));
-    fireEvent.click(screen.getByText('Add'));
-    expect(screen.getByRole('status')).toHaveTextContent('A,B');
-    fireEvent.click(screen.getByText('Remove'));
-    expect(window.localStorage.getItem(KEY)).toBe('["B"]');
+  it('adds, changes, and removes a quantity', () => {
+    renderCart(oneA);
+    fireEvent.click(screen.getByText('Set 2'));
+    expect(screen.getByRole('status')).toHaveTextContent('A1,B2');
+    expect(screen.getByText('Count 3')).toBeVisible();
+    fireEvent.click(screen.getByText('Set 9'));
+    expect(screen.getByRole('status')).toHaveTextContent('A1,B9');
+    expect(screen.getByText('Full')).toBeVisible();
+    fireEvent.click(screen.getByText('Set 0'));
+    expect(window.localStorage.getItem(KEY)).toBe(oneA);
   });
 
-  it.each(['not json', '{"a":1}', '[1,null]'])(
-    'ignores the bad stored value %s',
-    (stored) => {
-      renderCart(stored);
-      expect(screen.getByRole('status')).toBeEmptyDOMElement();
-    },
-  );
+  it('does not hold more balls than an order permits', () => {
+    renderCart(oneA);
+    fireEvent.click(screen.getByText('Set 10'));
+    expect(screen.getByRole('status')).toHaveTextContent(/^A1$/);
+  });
 
-  it('does not add a ball to a full cart', () => {
-    renderCart(JSON.stringify(Array.from({ length: 10 }, (_, i) => `ID${i}`)));
-    fireEvent.click(screen.getByText('Add'));
-    expect(screen.getByText('Full')).toBeVisible();
-    expect(screen.getByRole('status')).not.toHaveTextContent('B');
+  it.each([
+    'not json',
+    '{"a":1}',
+    '["A"]',
+    '[{"variationId":"A","quantity":0}]',
+    '[{"variationId":"A","quantity":11}]',
+    '[{"variationId":"A","quantity":1},{"variationId":"A","quantity":1}]',
+  ])('ignores the bad stored value %s', (stored) => {
+    renderCart(stored);
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 
   it('follows a change from another tab', () => {
     renderCart();
-    window.localStorage.setItem(KEY, '["Z"]');
+    window.localStorage.setItem(KEY, oneA);
     act(() => {
       window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
     });
-    expect(screen.getByRole('status')).toHaveTextContent('Z');
+    expect(screen.getByRole('status')).toHaveTextContent('A1');
   });
 });

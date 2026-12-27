@@ -17,7 +17,7 @@ const products: ShopProduct[] = [
         id: 'A-V',
         name: 'Regular',
         price: { amount: 25000, currency: 'AUD' },
-        stock: 1,
+        stock: 2,
         available: true,
         shipping: {
           australia: { amount: 1500, currency: 'AUD' },
@@ -106,7 +106,7 @@ describe('Shop2', () => {
     );
   });
 
-  it('adds a ball to the cart and removes it', async () => {
+  it('adds balls to the cart up to the stock', async () => {
     mockShop();
     const { container } = renderShop();
     fireEvent.click(
@@ -122,16 +122,27 @@ describe('Shop2', () => {
     expect(
       within(dialog).getByRole('link', { name: 'View cart' }),
     ).toBeVisible();
-    expect(window.localStorage.getItem('hessellmakes-cart')).toBe('["A-V"]');
-    await expectNoA11yViolations(container);
-    fireEvent.click(
-      within(dialog).getByRole('button', { name: 'Remove from cart' }),
+    expect(window.localStorage.getItem('hessellmakes-cart')).toBe(
+      '[{"variationId":"A-V","quantity":1}]',
     );
-    expect(window.localStorage.getItem('hessellmakes-cart')).toBe('[]');
+    await expectNoA11yViolations(container);
+    expect(within(dialog).getByText(/1 in your cart/)).toBeVisible();
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Add to cart' }),
+    );
+    expect(
+      within(dialog).getByText(/2 in your cart.*no more of this ball/),
+    ).toBeVisible();
+    expect(
+      within(dialog).getByRole('button', { name: 'Add to cart' }),
+    ).toBeDisabled();
   });
 
   it('clears the cart once after a payment', async () => {
-    window.localStorage.setItem('hessellmakes-cart', '["A-V"]');
+    window.localStorage.setItem(
+      'hessellmakes-cart',
+      '[{"variationId":"A-V","quantity":1}]',
+    );
     mockShop();
     renderShop('/shop2?checkout=complete');
     expect(screen.getByText('Thank you for your order.')).toBeVisible();

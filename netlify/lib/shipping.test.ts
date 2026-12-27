@@ -162,9 +162,15 @@ describe('planCheckout', () => {
         ['NONE-V', 1],
         ['OTHER', 1],
       ]),
-    ).toEqual({ unavailableIds: ['FULL-V', 'NONE-V', 'OTHER'] });
+    ).toEqual({
+      unavailable: [
+        { variationId: 'FULL-V', quantity: 1 },
+        { variationId: 'NONE-V', quantity: 0 },
+        { variationId: 'OTHER', quantity: 0 },
+      ],
+    });
     expect(plan([['MINI-V', 1]], 'australia', new Map())).toEqual({
-      unavailableIds: ['MINI-V'],
+      unavailable: [{ variationId: 'MINI-V', quantity: 0 }],
     });
   });
 });
