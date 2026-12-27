@@ -101,7 +101,7 @@ export function Shop2() {
         <div className={styles.sectionHeading}>
           <h2 id="collection-heading">The pre-made collection</h2>
           <p>
-            Each ball is one of a kind. Secure checkout is provided by Square.
+            Each ball is made by hand. Secure checkout is provided by Square.
           </p>
         </div>
 
