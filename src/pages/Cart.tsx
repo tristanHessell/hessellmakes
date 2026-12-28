@@ -15,6 +15,7 @@ import { useShippingQuote } from '../hooks/useShippingQuote';
 import { useShopProducts } from '../hooks/useShopProducts';
 import { siteRoutes } from '../siteRoutes';
 import { formatMoney } from '../utils/formatMoney';
+import { usDuty } from '../utils/usDuty';
 import styles from './Cart.module.css';
 
 function readUnavailable(error: unknown): CheckoutItem[] {
@@ -86,6 +87,7 @@ export function Cart() {
   }
   const { quote, retry } = useShippingQuote(country, balls);
   const currency = 'AUD';
+  const duty = usDuty(country, { amount: subtotal, currency });
 
   // List the quantities that the stock and the cart limit permit.
   // Include the current quantity, because the stock can drop below it.
@@ -249,18 +251,32 @@ export function Cart() {
                     'Not available'}
                 </dd>
               </div>
+              {duty && (
+                <div>
+                  <dt>US duty</dt>
+                  <dd>{formatMoney(duty)}</dd>
+                </div>
+              )}
               {quote.status === 'ready' && (
                 <div className={styles.total}>
                   <dt>Total</dt>
                   <dd>
                     {formatMoney({
-                      amount: subtotal + quote.shipping.amount,
+                      amount:
+                        subtotal + quote.shipping.amount + (duty?.amount ?? 0),
                       currency,
                     })}
                   </dd>
                 </div>
               )}
             </dl>
+          )}
+
+          {canCheckout && duty && (
+            <p className={styles.note}>
+              US duty covers the import duty on your balls and the fee to
+              process it. We pay it for you when we post your order.
+            </p>
           )}
 
           {canCheckout && quote.status === 'undeliverable' && (

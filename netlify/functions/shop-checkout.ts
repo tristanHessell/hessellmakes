@@ -4,6 +4,7 @@ import type {
   CheckoutResponse,
   CheckoutUnavailableResponse,
 } from '../../src/api/types.ts';
+import { usDuty } from '../../src/utils/usDuty.ts';
 import {
   SquareConfigError,
   loadShop,
@@ -81,6 +82,7 @@ export default async function shopCheckout(
         ...paymentLink(
           checkout,
           shipping,
+          usDuty(checkout.country, order.subtotal),
           config.locationId,
           `${origin}/shop2?checkout=complete`,
         ),

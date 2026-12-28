@@ -106,7 +106,10 @@ describe('checkOrder', () => {
         ['MINI-V', 2],
         ['FULL-V', 1],
       ]),
-    ).toEqual({ balls: { mini: 2, fullSize: 1 } });
+    ).toEqual({
+      balls: { mini: 2, fullSize: 1 },
+      subtotal: { amount: 75000, currency: 'AUD' },
+    });
   });
 
   it('returns each item that the shop cannot sell', () => {
@@ -139,7 +142,7 @@ describe('paymentLink', () => {
 
   it('creates one order with the shipping fee and the country', () => {
     expect(
-      paymentLink({ items, country: 'NZ' }, shipping, LOCATION, REDIRECT),
+      paymentLink({ items, country: 'NZ' }, shipping, null, LOCATION, REDIRECT),
     ).toEqual({
       order: {
         location_id: LOCATION,
@@ -157,10 +160,27 @@ describe('paymentLink', () => {
     });
   });
 
+  it('adds the US duty as a line item', () => {
+    const duty = { amount: 10313, currency: 'AUD' };
+    const link = paymentLink(
+      { items, country: 'US' },
+      shipping,
+      duty,
+      LOCATION,
+      REDIRECT,
+    );
+    expect(link.order.line_items).toEqual([
+      { catalog_object_id: 'MINI-V', quantity: '2' },
+      { catalog_object_id: 'FULL-V', quantity: '1' },
+      { name: 'US duty', quantity: '1', base_price_money: duty },
+    ]);
+  });
+
   it('does not send a country code that is not an ISO code', () => {
     const link = paymentLink(
       { items, country: 'KV' },
       shipping,
+      null,
       LOCATION,
       REDIRECT,
     );
