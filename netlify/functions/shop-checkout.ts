@@ -10,7 +10,16 @@ import {
   readSquareConfig,
   squareRequest,
 } from '../lib/square.ts';
-import { parseCheckoutRequest, planCheckout } from '../lib/checkout.ts';
+import {
+  AusPostConfigError,
+  quoteShipping,
+  readAusPostKey,
+} from '../lib/auspost.ts';
+import {
+  checkOrder,
+  parseCheckoutRequest,
+  paymentLink,
+} from '../lib/checkout.ts';
 
 interface PaymentLinkResponse {
   payment_link?: { url?: string };
@@ -18,7 +27,7 @@ interface PaymentLinkResponse {
 
 // Create a Square payment link for all the items in the cart.
 // Square takes the price from the catalogue, so the browser cannot set it.
-// The server sets the shipping fee from the ball sizes and the region.
+// The server gets the shipping fee from Australia Post.
 // Square checkout does not reserve stock.
 export default async function shopCheckout(
   request: Request,
@@ -34,7 +43,7 @@ export default async function shopCheckout(
     return Response.json(
       {
         error:
-          'Send 1 to 10 items with a variationId and a quantity, and a shipping region.',
+          'Send 1 to 10 items with a variationId and a quantity, and a country code.',
       },
       { status: 400 },
     );
@@ -42,30 +51,40 @@ export default async function shopCheckout(
 
   try {
     const config = readSquareConfig(process.env);
+    const apiKey = readAusPostKey(process.env);
     const { catalog, stock } = await loadShop(config);
-    // Return to the same origin, because the browser stores the cart for it.
-    const { origin } = new URL(request.url);
-    const plan = planCheckout(
-      checkout,
-      catalog,
-      stock,
-      config.locationId,
-      `${origin}/shop2?checkout=complete`,
-    );
-    if (plan.unavailable) {
+    const order = checkOrder(checkout.items, catalog, stock, config.locationId);
+    if ('unavailable' in order) {
       console.error(
-        `These variations are not for sale, do not have enough stock, or have no valid Ball Size: ${plan.unavailable.map(({ variationId }) => variationId).join(', ')}`,
+        `These variations are not for sale, do not have enough stock, or have no valid Ball Size: ${order.unavailable.map(({ variationId }) => variationId).join(', ')}`,
       );
       const response: CheckoutUnavailableResponse = {
         error: 'Some items are not available online.',
-        unavailable: plan.unavailable,
+        unavailable: order.unavailable,
       };
       return Response.json(response, { status: 409 });
     }
+    const shipping = await quoteShipping(apiKey, checkout.country, order.balls);
+    if (!shipping) {
+      return Response.json(
+        { error: 'Australia Post does not deliver to this country.' },
+        { status: 422 },
+      );
+    }
+    // Return to the same origin, because the browser stores the cart for it.
+    const { origin } = new URL(request.url);
     const result = await squareRequest<PaymentLinkResponse>(
       config,
       '/v2/online-checkout/payment-links',
-      { idempotency_key: randomUUID(), ...plan.paymentLink },
+      {
+        idempotency_key: randomUUID(),
+        ...paymentLink(
+          checkout,
+          shipping,
+          config.locationId,
+          `${origin}/shop2?checkout=complete`,
+        ),
+      },
     );
     const checkoutUrl = result.payment_link?.url;
     if (!checkoutUrl) {
@@ -75,7 +94,10 @@ export default async function shopCheckout(
     return Response.json(response);
   } catch (error) {
     console.error(error);
-    const status = error instanceof SquareConfigError ? 503 : 502;
+    const status =
+      error instanceof SquareConfigError || error instanceof AusPostConfigError
+        ? 503
+        : 502;
     return Response.json(
       { error: 'The checkout is not available.' },
       { status },

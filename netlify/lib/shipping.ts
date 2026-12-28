@@ -1,26 +1,8 @@
-import type {
-  Money,
-  ShippingRates,
-  ShippingRegion,
-} from '../../src/api/types.ts';
-import { totalShipping } from '../../src/api/shipping.ts';
+import type { BallSize } from '../../src/api/types.ts';
 import type { SquareCatalogObject } from './square.ts';
-
-export type BallSize = 'mini' | 'fullSize';
 
 // The name of the custom attribute in the Square Dashboard.
 const BALL_SIZE_ATTRIBUTE = 'Ball Size';
-
-// These rates are for one ball, in cents.
-const RATES: Record<BallSize, Record<ShippingRegion, number>> = {
-  mini: { australia: 1000, international: 2000 },
-  fullSize: { australia: 1500, international: 2500 },
-};
-
-const FEE_NAMES: Record<ShippingRegion, string> = {
-  australia: 'Shipping within Australia',
-  international: 'International shipping',
-};
 
 // Ignore case, spaces, and punctuation, so "Full Size" equals "full-size".
 function normalise(text: string | undefined): string {
@@ -74,23 +56,4 @@ export function readBallSize(
   return toBallSize(
     attributeText(variation, catalog) ?? attributeText(item, catalog),
   );
-}
-
-export function shippingRates(size: BallSize): ShippingRates {
-  const { australia, international } = RATES[size];
-  return {
-    australia: { amount: australia, currency: 'AUD' },
-    international: { amount: international, currency: 'AUD' },
-  };
-}
-
-// Create the Square shipping fee for all the balls in an order.
-export function shippingFee(
-  sizes: BallSize[],
-  region: ShippingRegion,
-): { name: string; charge: Money } {
-  return {
-    name: FEE_NAMES[region],
-    charge: totalShipping(sizes.map((size) => shippingRates(size)[region])),
-  };
 }

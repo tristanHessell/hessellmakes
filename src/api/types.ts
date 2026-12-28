@@ -11,11 +11,28 @@ export interface Money {
   currency: string;
 }
 
-export const shippingRegions = ['australia', 'international'] as const;
+export type BallSize = 'mini' | 'fullSize';
 
-export type ShippingRegion = (typeof shippingRegions)[number];
+// The number of balls of each size in an order.
+export type BallCounts = Record<BallSize, number>;
 
-export type ShippingRates = Record<ShippingRegion, Money>;
+// The country code that Australia Post and Square use for Australia.
+export const AUSTRALIA = 'AU';
+
+export interface ShippingCountry {
+  // The Australia Post code, which is the ISO code for almost all countries.
+  code: string;
+  name: string;
+}
+
+export interface ShippingCountriesResponse {
+  countries: ShippingCountry[];
+}
+
+export interface ShippingQuoteResponse {
+  // The value is null when Australia Post does not deliver to the country.
+  shipping: Money | null;
+}
 
 export interface ShopVariation {
   id: string;
@@ -25,8 +42,8 @@ export interface ShopVariation {
   stock: number | null;
   available: boolean;
   // The value is null when Square has no valid ball size for the variation.
-  // The shop does not sell a variation without shipping rates.
-  shipping: ShippingRates | null;
+  // The shop does not sell a variation without a size.
+  ballSize: BallSize | null;
 }
 
 export interface ShopProduct {
@@ -51,7 +68,8 @@ export interface CheckoutItem {
 
 export interface CheckoutRequest {
   items: CheckoutItem[];
-  region: ShippingRegion;
+  // The code of the country that receives the order.
+  country: string;
 }
 
 // The checkout returns this body with status 409.

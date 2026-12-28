@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import type { ShopProduct } from '../api/types';
+import type { BallSize, ShopProduct } from '../api/types';
 import { CartProvider } from '../cart/CartContext';
 import { expectNoA11yViolations } from '../testUtils/a11y';
 import { Cart } from './Cart';
@@ -10,8 +10,7 @@ const KEY = 'hessellmakes-cart';
 function product(
   id: string,
   price: number,
-  australia: number,
-  international: number,
+  ballSize: BallSize,
   stock: number,
 ): ShopProduct {
   return {
@@ -26,32 +25,57 @@ function product(
         price: { amount: price, currency: 'AUD' },
         stock,
         available: true,
-        shipping: {
-          australia: { amount: australia, currency: 'AUD' },
-          international: { amount: international, currency: 'AUD' },
-        },
+        ballSize,
       },
     ],
   };
 }
 
 const products = [
-  product('A', 30000, 1500, 2500, 1),
-  product('B', 6500, 1000, 2000, 3),
+  product('A', 30000, 'fullSize', 1),
+  product('B', 6500, 'mini', 3),
 ];
 
-function renderCart(ids: string[], checkout: () => Response) {
+const countries = [
+  { code: 'AU', name: 'Australia' },
+  { code: 'NZ', name: 'New Zealand' },
+];
+
+// Charge different test prices, so each total is different.
+function quote(url: string): Response {
+  const query = new URL(url, window.location.origin).searchParams;
+  const [mini, fullSize] =
+    query.get('country') === 'AU' ? [1000, 1500] : [2000, 2500];
+  const amount =
+    Number(query.get('mini')) * mini + Number(query.get('fullSize')) * fullSize;
+  return Response.json({ shipping: { amount, currency: 'AUD' } });
+}
+
+function renderCart(
+  ids: string[],
+  checkout: () => Response,
+  handlers: {
+    shipping?: (url: string) => Response;
+    countries?: () => Response;
+  } = {},
+) {
   window.localStorage.setItem(
     KEY,
     JSON.stringify(ids.map((variationId) => ({ variationId, quantity: 1 }))),
   );
   const fetchSpy = vi
     .spyOn(window, 'fetch')
-    .mockImplementation(async (input) =>
-      String(input) === '/api/shop/products'
-        ? Response.json({ products })
-        : checkout(),
-    );
+    .mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === '/api/shop/products') return Response.json({ products });
+      if (url === '/api/shop/countries') {
+        return handlers.countries?.() ?? Response.json({ countries });
+      }
+      if (url.startsWith('/api/shop/shipping?')) {
+        return (handlers.shipping ?? quote)(url);
+      }
+      return checkout();
+    });
   const view = render(
     <CartProvider>
       <MemoryRouter>
@@ -60,6 +84,13 @@ function renderCart(ids: string[], checkout: () => Response) {
     </CartProvider>,
   );
   return { ...view, fetchSpy };
+}
+
+// The button is not active until the shipping price loads.
+async function clickCheckout() {
+  const button = await screen.findByRole('button', { name: 'Checkout' });
+  await waitFor(() => expect(button).toBeEnabled());
+  fireEvent.click(button);
 }
 
 const success = () => Response.json({ checkoutUrl: '#square-checkout' });
@@ -81,14 +112,15 @@ describe('Cart', () => {
   it('adds the prices and the shipping, and sends one order', async () => {
     const { container, fetchSpy } = renderCart(['A-V', 'B-V'], success);
     expect(await screen.findByText('$365.00')).toBeVisible();
-    expect(screen.getByText('$25.00')).toBeVisible();
+    expect(await screen.findByText('$25.00')).toBeVisible();
     expect(screen.getByText('$390.00')).toBeVisible();
     await expectNoA11yViolations(container);
 
     fireEvent.change(screen.getByLabelText('Deliver to'), {
-      target: { value: 'international' },
+      target: { value: 'NZ' },
     });
-    expect(screen.getByText('$45.00')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Checkout' })).toBeDisabled();
+    expect(await screen.findByText('$45.00')).toBeVisible();
     expect(screen.getByText('$410.00')).toBeVisible();
 
     fireEvent.click(screen.getByRole('button', { name: 'Checkout' }));
@@ -101,7 +133,7 @@ describe('Cart', () => {
               { variationId: 'A-V', quantity: 1 },
               { variationId: 'B-V', quantity: 1 },
             ],
-            region: 'international',
+            country: 'NZ',
           }),
         }),
       ),
@@ -116,15 +148,15 @@ describe('Cart', () => {
         { status: 409 },
       ),
     );
-    fireEvent.click(await screen.findByRole('button', { name: 'Checkout' }));
+    await clickCheckout();
     expect(await screen.findByText('No longer available')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Checkout' })).toBeDisabled();
     await expectNoA11yViolations(container);
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove Ball A' }));
-    expect(screen.getByRole('button', { name: 'Checkout' })).toBeEnabled();
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
-    expect(screen.getByText('$75.00')).toBeVisible();
+    expect(await screen.findByText('$75.00')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Checkout' })).toBeEnabled();
   });
 
   it('changes the quantity up to the stock', async () => {
@@ -138,7 +170,7 @@ describe('Cart', () => {
     expect(quantity).toHaveTextContent(/^123$/);
     fireEvent.change(quantity, { target: { value: '3' } });
     expect(screen.getByText('$195.00')).toBeVisible();
-    expect(screen.getByText('$30.00')).toBeVisible();
+    expect(await screen.findByText('$30.00')).toBeVisible();
     expect(screen.getByText('$225.00')).toBeVisible();
 
     fireEvent.click(screen.getByRole('button', { name: 'Checkout' }));
@@ -148,7 +180,7 @@ describe('Cart', () => {
       expect.objectContaining({
         body: JSON.stringify({
           items: [{ variationId: 'B-V', quantity: 3 }],
-          region: 'australia',
+          country: 'AU',
         }),
       }),
     );
@@ -156,7 +188,9 @@ describe('Cart', () => {
     await expectNoA11yViolations(container);
 
     fireEvent.change(quantity, { target: { value: '2' } });
-    expect(screen.getByRole('button', { name: 'Checkout' })).toBeEnabled();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Checkout' })).toBeEnabled(),
+    );
   });
 
   it('blocks the checkout for a ball that left the catalogue', async () => {
@@ -167,10 +201,51 @@ describe('Cart', () => {
 
   it('shows an error when the checkout fails', async () => {
     renderCart(['A-V'], () => new Response(null, { status: 502 }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Checkout' }));
+    await clickCheckout();
     expect(await screen.findByRole('alert')).toHaveTextContent(
       /could not open/i,
     );
     expect(screen.getByRole('button', { name: 'Checkout' })).toBeEnabled();
+  });
+
+  it('blocks the checkout when the country has no delivery', async () => {
+    const { container } = renderCart(['A-V'], success, {
+      shipping: () => Response.json({ shipping: null }),
+    });
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /does not deliver to this country/i,
+    );
+    expect(screen.getByRole('button', { name: 'Checkout' })).toBeDisabled();
+    await expectNoA11yViolations(container);
+  });
+
+  it('gets the shipping price again after an error', async () => {
+    let working = false;
+    const { container } = renderCart(['A-V'], success, {
+      shipping: (url) =>
+        working ? quote(url) : new Response(null, { status: 502 }),
+    });
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    expect(screen.getByRole('button', { name: 'Checkout' })).toBeDisabled();
+    await expectNoA11yViolations(container);
+
+    working = true;
+    fireEvent.click(retry);
+    expect(await screen.findByText('$315.00')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Checkout' })).toBeEnabled();
+  });
+
+  it('delivers to Australia when the country list fails', async () => {
+    const { container } = renderCart(['A-V'], success, {
+      countries: () => new Response(null, { status: 502 }),
+    });
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /other countries could not load/i,
+    );
+    expect(screen.getByLabelText('Deliver to')).toHaveValue('AU');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Checkout' })).toBeEnabled(),
+    );
+    await expectNoA11yViolations(container);
   });
 });

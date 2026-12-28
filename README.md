@@ -37,22 +37,27 @@ The function first checks that Square has enough stock of each ball.
 An order can hold 10 balls, and a buyer can order more than one of each variation.
 Square takes the price from the catalogue, so the browser cannot change it.
 The server adds a shipping fee to each payment link.
-The fee is the sum of the fees for each ball.
-The fee for a ball depends on its size and the region that the buyer selects:
+The [Australia Post PAC API](https://developers.auspost.com.au/apis/pac/reference) calculates the fee from the country that the buyer selects.
+These rules apply:
 
-| Ball Size | Australia | International |
-| --------- | --------- | ------------- |
-| Mini      | AUD 10    | AUD 20        |
-| Full Size | AUD 15    | AUD 25        |
+- In Australia, each full size ball is one Parcel Post parcel, and one parcel holds up to 4 mini balls.
+  The fee is the sum of the parcel prices.
+- For other countries, the balls go into as few parcels as possible.
+  Australia Post permits a length of 105 cm, a girth of 140 cm, and a weight of 20 kg for each parcel.
+- For other countries, the fee uses the Standard service.
+  A country without the Standard service uses Express, or Courier when it has no Express service.
+- The buyer cannot check out when Australia Post does not deliver to the country, or when the API fails.
+
+The API gives retail prices, without a business discount.
+The box size and the packed weight of each ball are in `netlify/lib/auspost.ts`.
+A domestic box with a cubic weight of more than 5 kg needs a code change, because its price changes with the distance.
 
 Set the `Ball Size` custom attribute of each ball to `Mini` or `Full Size` in Square.
 The shop shows a ball without a valid size, but a buyer cannot purchase it.
-For the Australia region, the server asks Square to preselect Australia as the address country.
+The server asks Square to preselect the country of the buyer.
 The buyer can change the country.
-Square does not compare the delivery address with the selected region.
-Compare the address with the shipping fee name before you post a ball.
-To change a rate, edit `netlify/lib/shipping.ts`.
-To change how the fees combine, edit `src/api/shipping.ts`.
+Square does not compare the delivery address with the shipping fee.
+Compare the address with the country in the shipping fee name before you post a ball.
 
 After payment, Square returns the buyer to `/shop2?checkout=complete`.
 When the API fails, the page links to the existing Etsy shop.
@@ -63,6 +68,7 @@ Set these environment variables in Netlify, or in a local `.env` file for `npm r
 - `SQUARE_ACCESS_TOKEN`: the access token of the Square application.
 - `SQUARE_LOCATION_ID`: the ID of the Square location that sells online.
 - `SQUARE_ENVIRONMENT`: `sandbox` or `production`. The default is `sandbox`.
+- `AUSPOST_API_KEY`: the key for the Australia Post PAC API.
 
 Square checkout does not hold stock while a buyer pays.
 Thus 2 buyers can pay for the last ball at the same time.
@@ -70,7 +76,7 @@ The shop owner refunds one of the buyers manually.
 A timed hold can remove this risk, but the user chose not to build it.
 The hold needs storage for the holds, a scheduled function that deletes expired payment links, and a Square webhook.
 
-Do not commit the access token.
+Do not commit the access token or the API key.
 Use the sandbox token and location in deploy previews.
 
 ## Order requests
