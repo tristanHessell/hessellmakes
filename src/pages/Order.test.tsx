@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { Order } from './Order';
 import { expectNoA11yViolations } from '../testUtils/a11y';
 
 describe('Order', () => {
   it('renders the enquiry fields and optional file uploads', () => {
-    render(<Order />);
+    render(<Order />, { wrapper: MemoryRouter });
 
     expect(
       screen.getByRole('heading', { level: 1, name: 'Order a custom ball' }),
@@ -27,7 +28,7 @@ describe('Order', () => {
   });
 
   it('submits to Netlify with the matching form name', () => {
-    render(<Order />);
+    render(<Order />, { wrapper: MemoryRouter });
 
     const form = screen.getByRole('button', {
       name: 'Send enquiry',
@@ -39,8 +40,17 @@ describe('Order', () => {
     expect(form?.querySelector('[name="form-name"]')).toHaveValue('order');
   });
 
+  it('links to the privacy page', () => {
+    render(<Order />, { wrapper: MemoryRouter });
+
+    expect(screen.getByRole('link', { name: 'Privacy page' })).toHaveAttribute(
+      'href',
+      '/privacy',
+    );
+  });
+
   it('has no accessibility violations', async () => {
-    const { container } = render(<Order />);
+    const { container } = render(<Order />, { wrapper: MemoryRouter });
     await expectNoA11yViolations(container);
   });
 });

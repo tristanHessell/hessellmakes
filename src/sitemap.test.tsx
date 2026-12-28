@@ -21,6 +21,8 @@ describe('sitemap', () => {
       `${siteOrigin}/portfolio`,
       `${siteOrigin}/about`,
       `${siteOrigin}/order`,
+      `${siteOrigin}/shipping-returns`,
+      `${siteOrigin}/privacy`,
     ]);
   });
 

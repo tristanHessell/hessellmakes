@@ -11,7 +11,7 @@ HessellMakes creates custom leather soccer balls by hand in Perth, Western Austr
 ## Project Overview
 
 This is a React and TypeScript site for the HessellMakes brand, built with [Vite](https://vite.dev).
-The site has 7 pages: Home, Portfolio, Shop, Cart, About, Design, and Order.
+The site has 9 pages: Home, Portfolio, Shop, Cart, About, Design, Order, Shipping and returns, and Privacy.
 The hamburger nav links to Home, Portfolio, Shop, Order, and About.
 A visitor can reach Design only through the direct URL (see [Pages & navigation](#pages--navigation)).
 The site runs locally with hot reload, and the build produces a static bundle for upload to any CDN.
@@ -308,6 +308,12 @@ This setup needs the SPA fallback rewrite rule described in [Deploying to a CDN]
   This page collects custom ball enquiries through Netlify Forms.
   It accepts optional image and PDF attachments.
   The nav links to this page.
+- `/shipping-returns` - Shipping and returns, in `src/pages/ShippingReturns.tsx`.
+  The footer and the cart link to this page.
+  Update the text when the shipping prices, the US duty, or the return terms change.
+- `/privacy` - Privacy, in `src/pages/Privacy.tsx`.
+  The footer and the order form link to this page.
+  Update the text and its date when the site collects or shares different data.
 
 Each page renders inside `AppLayout`, in `src/components/AppLayout.tsx`.
 `AppLayout` renders the shared header (the logo, the hamburger nav, and the theme toggle) and the footer, around a React Router `<Outlet />`.
@@ -335,7 +341,7 @@ The Portfolio page also calls `useJsonLd`, in `src/hooks/useJsonLd.ts`, to add `
 - `public/og-image.webp` is the default social media preview image, a photo of the Triple Truchet Tile ball.
 - `public/robots.txt` allows every crawler, and points to the sitemap.
 - The Vite build generates `dist/sitemap.xml` from `src/siteRoutes.ts`.
-  It lists Home, Portfolio, About, and Order at their root paths.
+  It lists Home, Portfolio, About, Order, Shipping and returns, and Privacy at their root paths.
   It excludes Design and the unfinished Shop, which use noindex.
 
 To add a page, add its path and indexing setting to `src/siteRoutes.ts`.

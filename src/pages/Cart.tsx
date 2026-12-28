@@ -316,7 +316,11 @@ export function Cart() {
             </p>
           )}
           <p className={styles.note}>
-            You will pay on a secure Square checkout page.
+            You will pay on a secure Square checkout page. Read about{' '}
+            <Link to={`../${siteRoutes.shippingReturns.path}`}>
+              shipping and returns
+            </Link>
+            .
           </p>
         </>
       )}

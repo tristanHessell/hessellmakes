@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useSeo } from '../hooks/useSeo';
 import { siteRoutes } from '../siteRoutes';
 import styles from './Order.module.css';
@@ -90,6 +91,11 @@ export function Order() {
             Add images or PDF drawings that show your idea.
           </p>
         </div>
+
+        <p className={styles.helpText}>
+          Read how we use your details on our{' '}
+          <Link to={`../${siteRoutes.privacy.path}`}>Privacy page</Link>.
+        </p>
 
         <button className={styles.submit} type="submit">
           Send enquiry
