@@ -39,6 +39,7 @@ const products = [
 const countries = [
   { code: 'AU', name: 'Australia' },
   { code: 'NZ', name: 'New Zealand' },
+  { code: 'US', name: 'United States' },
 ];
 
 // Charge different test prices, so each total is different.
@@ -139,6 +140,27 @@ describe('Cart', () => {
       ),
     );
     await waitFor(() => expect(window.location.hash).toBe('#square-checkout'));
+  });
+
+  it('adds the US duty only for a buyer in the USA', async () => {
+    const { container } = renderCart(['A-V', 'B-V'], success);
+    expect(await screen.findByText('$390.00')).toBeVisible();
+    expect(screen.queryByText('US duty')).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Deliver to'), {
+      target: { value: 'US' },
+    });
+    // The balls cost $365, the shipping is $45, and the duty is 13.75%.
+    expect(await screen.findByText('$460.19')).toBeVisible();
+    expect(screen.getByText('US duty')).toBeVisible();
+    expect(screen.getByText('$50.19')).toBeVisible();
+    await expectNoA11yViolations(container);
+
+    fireEvent.change(screen.getByLabelText('Deliver to'), {
+      target: { value: 'NZ' },
+    });
+    expect(await screen.findByText('$410.00')).toBeVisible();
+    expect(screen.queryByText('US duty')).not.toBeInTheDocument();
   });
 
   it('blocks the checkout until the buyer removes a sold ball', async () => {

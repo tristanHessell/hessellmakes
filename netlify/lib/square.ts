@@ -191,7 +191,7 @@ export function isAtLocation(
 
 // Return the variation settings that apply at the location.
 // A location setting takes precedence over the general setting.
-function settingsAtLocation(
+export function settingsAtLocation(
   variation: SquareCatalogObject,
   locationId: string,
 ) {

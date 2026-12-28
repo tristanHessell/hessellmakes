@@ -48,6 +48,13 @@ These rules apply:
   A country without the Standard service uses Express, or Courier when it has no Express service.
 - The buyer cannot check out when Australia Post does not deliver to the country, or when the API fails.
 
+The checkout adds a US duty line when the buyer selects the United States or Puerto Rico.
+The duty is 12.5% of the price of the balls, plus the Zonos fee of 10% of the duty.
+The rates are in `src/utils/usDuty.ts`.
+Update them when the USA changes the duty.
+Zonos also charges a small fixed fee for each parcel, and the shop pays this fee.
+The shop owner needs a Zonos Verified Account to pay the duty before Australia Post accepts a parcel.
+
 The API gives retail prices, without a business discount.
 The box size and the packed weight of each ball are in `netlify/lib/auspost.ts`.
 A domestic box with a cubic weight of more than 5 kg needs a code change, because its price changes with the distance.

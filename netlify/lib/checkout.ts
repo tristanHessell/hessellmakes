@@ -10,6 +10,7 @@ import { readBallSize } from './shipping.ts';
 import {
   sellableItems,
   sellableVariations,
+  settingsAtLocation,
   stockAtLocation,
   type SquareCatalogObject,
 } from './square.ts';
@@ -55,14 +56,14 @@ export function parseCheckoutRequest(body: unknown): CheckoutRequest | null {
   return { items: validItems, country };
 }
 
-// Count the balls of each size in an order.
+// Count the balls of each size in an order, and add their prices.
 // Return the available quantities when the shop cannot supply each item.
 export function checkOrder(
   items: CheckoutItem[],
   catalog: SquareCatalogObject[],
   stock: Map<string, number>,
   locationId: string,
-): { balls: BallCounts } | { unavailable: CheckoutItem[] } {
+): { balls: BallCounts; subtotal: Money } | { unavailable: CheckoutItem[] } {
   const forSale = new Map(
     sellableItems(catalog, locationId).flatMap((item) =>
       sellableVariations(item, locationId).map((variation) => [
@@ -73,11 +74,14 @@ export function checkOrder(
   );
   const unavailable: CheckoutItem[] = [];
   const balls: BallCounts = { mini: 0, fullSize: 0 };
+  const subtotal: Money = { amount: 0, currency: 'AUD' };
   for (const { variationId, quantity } of items) {
     const match = forSale.get(variationId);
     const size = match && readBallSize(match.item, match.variation, catalog);
+    const price =
+      match && settingsAtLocation(match.variation, locationId).price;
     const level = match && stockAtLocation(match.variation, stock, locationId);
-    if (!size || !level || level.soldOut) {
+    if (!size || !price || !level || level.soldOut) {
       unavailable.push({ variationId, quantity: 0 });
       continue;
     }
@@ -86,14 +90,16 @@ export function checkOrder(
       continue;
     }
     balls[size] += quantity;
+    subtotal.amount += price.amount * quantity;
   }
-  return unavailable.length > 0 ? { unavailable } : { balls };
+  return unavailable.length > 0 ? { unavailable } : { balls, subtotal };
 }
 
 // Create the body of a Square payment link.
 export function paymentLink(
   { items, country }: CheckoutRequest,
   shipping: Money,
+  duty: Money | null,
   locationId: string,
   redirectUrl: string,
 ) {
@@ -106,10 +112,16 @@ export function paymentLink(
   return {
     order: {
       location_id: locationId,
-      line_items: items.map(({ variationId, quantity }) => ({
-        catalog_object_id: variationId,
-        quantity: String(quantity),
-      })),
+      line_items: [
+        ...items.map(({ variationId, quantity }) => ({
+          catalog_object_id: variationId,
+          quantity: String(quantity),
+        })),
+        // The duty is not in the catalogue, so send its name and amount.
+        ...(duty
+          ? [{ name: 'US duty', quantity: '1', base_price_money: duty }]
+          : []),
+      ],
     },
     checkout_options: {
       redirect_url: redirectUrl,
