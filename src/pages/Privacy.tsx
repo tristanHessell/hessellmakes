@@ -65,11 +65,19 @@ export function Privacy() {
           <strong>Postal and courier services</strong> receive the details they
           need to deliver your order.
         </li>
+        <li>
+          <strong>Zonos</strong> processes the import duty on US orders. It
+          receives the delivery and order details it needs to do this. See{' '}
+          <a href="https://zonos.com/docs/legal/zonos-privacy-policy">
+            Zonos’s privacy policy
+          </a>
+          .
+        </li>
       </ul>
       <p>
-        We may also share information when the law requires it. Square and
-        Netlify may store or process information outside Australia, including in
-        the United States.
+        We may also share information when the law requires it. Square, Netlify
+        and Zonos may store or process information outside Australia, including
+        in the United States.
       </p>
 
       <h2>What your browser stores</h2>

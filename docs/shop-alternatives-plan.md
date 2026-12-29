@@ -382,7 +382,7 @@ The `www` host redirects to this origin.
     - [ ] **Verify:** Confirm prices cannot change through browser tampering.
     - [ ] **Verify:** Check desktop, mobile, both themes, and keyboard operation.
     - [ ] **Decide:** Remove the Etsy listing of a ball, or keep separate stock, before the ball goes on sale.
-    - [ ] **Launch:** Set `@src/siteRoutes.ts` Shop indexing to true after launch approval; confirm the generated sitemap.
+    - [x] **Launch:** Set `@src/siteRoutes.ts` Shop indexing to true after launch approval; confirm the generated sitemap.
     - [ ] **Verify:** Run `npm run validate` before release.
 
 No shop account, subscription, or purchase was created for this research.

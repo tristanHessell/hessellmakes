@@ -9,7 +9,6 @@ import { AppLayout } from './components/AppLayout';
 import { Home } from './pages/Home';
 import { Portfolio } from './pages/Portfolio';
 import { Shop } from './pages/Shop';
-import { Shop2 } from './pages/Shop2';
 import { Cart } from './pages/Cart';
 import { CartProvider } from './cart/CartContext';
 import { About } from './pages/About';
@@ -25,7 +24,6 @@ const pages: Record<SitePage, ComponentType> = {
   home: Home,
   portfolio: Portfolio,
   shop: Shop,
-  shop2: Shop2,
   cart: Cart,
   about: About,
   design: Design,
@@ -45,11 +43,9 @@ function LegacySiteRedirect() {
   );
 }
 
-function LegacyGalleryRedirect() {
+function LegacyPageRedirect({ page }: { page: SitePage }) {
   const { search, hash } = useLocation();
-  return (
-    <Navigate to={`/${siteRoutes.portfolio.path}${search}${hash}`} replace />
-  );
+  return <Navigate to={`/${siteRoutes[page].path}${search}${hash}`} replace />;
 }
 
 // BrowserRouter requires the static host to serve index.html for every
@@ -61,7 +57,11 @@ function App() {
       <CartProvider>
         <BrowserRouter>
           <Routes>
-            <Route path="/gallery" element={<LegacyGalleryRedirect />} />
+            <Route
+              path="/gallery"
+              element={<LegacyPageRedirect page="portfolio" />}
+            />
+            <Route path="/shop2" element={<LegacyPageRedirect page="shop" />} />
             <Route path="/site/*" element={<LegacySiteRedirect />} />
             <Route path="/" element={<AppLayout />}>
               {Object.entries(siteRoutes).map(([key, { path }]) => {

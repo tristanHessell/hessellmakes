@@ -86,8 +86,8 @@ describe('App', () => {
     expect(window.location.pathname).toBe('/shop');
     expect(screen.getByRole('heading', { name: 'Shop' })).toBeVisible();
     expect(
-      screen.queryByRole('heading', { name: 'The pre-made collection' }),
-    ).not.toBeInTheDocument();
+      screen.getByRole('heading', { name: 'The pre-made collection' }),
+    ).toBeVisible();
   });
 
   it('navigates to the Portfolio and About pages via the hamburger menu', async () => {
@@ -140,6 +140,8 @@ describe('App', () => {
     ['/gallery/', '/portfolio'],
     ['/site/portfolio', '/portfolio'],
     ['/site/shop', '/shop'],
+    ['/shop2', '/shop'],
+    ['/shop2?ref=bookmark#details', '/shop?ref=bookmark#details'],
     ['/site/about', '/about'],
     ['/site/design', '/design'],
   ])('redirects the old URL %s to %s', (oldPath, newPath) => {

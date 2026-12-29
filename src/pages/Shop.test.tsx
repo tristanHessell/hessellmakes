@@ -1,106 +1,235 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter, useLocation } from 'react-router-dom';
+import { CartProvider } from '../cart/CartContext';
 import { Shop } from './Shop';
-import { soccerBalls } from '../data/soccerBalls';
+import type { ShopProduct } from '../api/types';
 import { expectNoA11yViolations } from '../testUtils/a11y';
 
-function renderCollectionPreview() {
-  const result = render(<Shop />);
-  // Keep coverage for the retained collection while it is hidden from visitors.
-  screen
-    .getByRole('heading', {
-      name: 'The pre-made collection',
-      hidden: true,
-    })
-    .closest('section')!.hidden = false;
-  return result;
+const products: ShopProduct[] = [
+  {
+    id: 'A',
+    name: 'Triple Truchet Tile',
+    description: 'A bold tiled pattern.',
+    imageUrl: null,
+    variations: [
+      {
+        id: 'A-V',
+        name: 'Regular',
+        price: { amount: 25000, currency: 'AUD' },
+        stock: 2,
+        available: true,
+        ballSize: 'fullSize',
+      },
+    ],
+  },
+  {
+    id: 'B',
+    name: 'SK100',
+    description: 'A classic panel ball.',
+    imageUrl: null,
+    variations: [
+      {
+        id: 'B-V',
+        name: 'Regular',
+        price: { amount: 30000, currency: 'AUD' },
+        stock: 0,
+        available: false,
+        ballSize: null,
+      },
+    ],
+  },
+];
+
+function mockFetch(handler: (url: string, init?: RequestInit) => Response) {
+  return vi
+    .spyOn(window, 'fetch')
+    .mockImplementation(async (input, init) => handler(String(input), init));
+}
+
+function mockShop() {
+  return mockFetch((url) => {
+    if (url === '/api/shop/products') return Response.json({ products });
+    return new Response(null, { status: 404 });
+  });
+}
+
+function Search() {
+  return <output>{useLocation().search}</output>;
+}
+
+function renderShop(path = '/shop') {
+  return render(
+    <CartProvider>
+      <MemoryRouter initialEntries={[path]}>
+        <Shop />
+        <Search />
+      </MemoryRouter>
+    </CartProvider>,
+  );
 }
 
 describe('Shop', () => {
-  it('hides the retained collection and keeps the launch notice visible', () => {
-    render(<Shop />);
-    expect(screen.getByRole('heading', { name: 'Shop' })).toBeInTheDocument();
+  beforeEach(() => window.localStorage.clear());
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    window.localStorage.clear();
+  });
+
+  it('lists the Square products with prices and sold-out state', async () => {
+    mockShop();
+    renderShop();
     expect(
-      screen.getByRole('heading', {
-        name: 'The pre-made collection',
-        hidden: true,
-      }),
-    ).not.toBeVisible();
-    for (const ball of soccerBalls) {
-      expect(
-        screen.getByRole('heading', { name: ball.name, hidden: true }),
-      ).not.toBeVisible();
-      expect(
-        screen.getByRole('img', { name: ball.imageAlt, hidden: true }),
-      ).not.toBeVisible();
-    }
+      await screen.findByRole('heading', { name: 'Triple Truchet Tile' }),
+    ).toBeVisible();
+    expect(screen.getByText('$250.00')).toBeVisible();
+    expect(screen.getByText('Sold out')).toBeVisible();
+    expect(document.querySelector('meta[name="robots"]')).toHaveAttribute(
+      'content',
+      'index, follow',
+    );
+  });
+
+  it('shows the Etsy link when the shop API fails', async () => {
+    mockFetch(() => new Response(null, { status: 503 }));
+    renderShop();
     expect(
-      screen.queryByRole('button', { name: /view /i }),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByRole('form')).not.toBeInTheDocument();
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
-    expect(screen.getByText('Online ordering is coming soon.')).toBeVisible();
+      await screen.findByText('The online shop is not available right now.'),
+    ).toBeVisible();
     expect(screen.getByRole('link', { name: /Visit Etsy/ })).toHaveAttribute(
       'href',
       'https://www.etsy.com/au/shop/Hessellmakes',
     );
-    expect(document.querySelector('meta[name="robots"]')).toHaveAttribute(
-      'content',
-      'noindex, nofollow',
-    );
   });
 
-  it('opens product details with checkout disabled until the shop is connected', () => {
-    renderCollectionPreview();
-    const ball = soccerBalls[1];
-    const opener = screen.getByRole('button', { name: `View ${ball.name}` });
-    opener.focus();
-    fireEvent.click(opener);
-    const dialog = screen.getByRole('dialog', { name: ball.name });
-    expect(
-      within(dialog).getByRole('img', { name: ball.imageAlt }),
-    ).toBeVisible();
-    expect(
-      within(dialog).getByRole('button', { name: 'Buy online' }),
-    ).toBeDisabled();
+  it('adds balls to the cart up to the stock', async () => {
+    mockShop();
+    const { container } = renderShop();
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'View Triple Truchet Tile' }),
+    );
+    const dialog = screen.getByRole('dialog', { name: 'Triple Truchet Tile' });
     expect(
       within(dialog).getByText(
-        /availability for this ball has not been confirmed/i,
+        /cart shows the shipping price for your country/,
       ),
     ).toBeVisible();
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Add to cart' }),
+    );
+    expect(
+      within(dialog).getByRole('link', { name: 'View cart' }),
+    ).toBeVisible();
+    expect(window.localStorage.getItem('hessellmakes-cart')).toBe(
+      '[{"variationId":"A-V","quantity":1}]',
+    );
+    await expectNoA11yViolations(container);
+    expect(within(dialog).getByText(/1 in your cart/)).toBeVisible();
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Add to cart' }),
+    );
+    expect(
+      within(dialog).getByText(/2 in your cart.*no more of this ball/),
+    ).toBeVisible();
+    expect(
+      within(dialog).getByRole('button', { name: 'Add to cart' }),
+    ).toBeDisabled();
+  });
+
+  it('clears the cart once after a payment', async () => {
+    window.localStorage.setItem(
+      'hessellmakes-cart',
+      '[{"variationId":"A-V","quantity":1}]',
+    );
+    mockShop();
+    renderShop('/shop?checkout=complete');
+    expect(screen.getByText('Thank you for your order.')).toBeVisible();
+    expect(window.localStorage.getItem('hessellmakes-cart')).toBe('[]');
+    await screen.findByRole('heading', { name: 'SK100' });
+    // The page removes the parameter, so a refresh keeps a new cart.
+    expect(screen.queryByText(/checkout=complete/)).not.toBeInTheDocument();
+  });
+
+  it('disables the purchase of a sold-out ball', async () => {
+    mockShop();
+    renderShop();
+    fireEvent.click(await screen.findByRole('button', { name: 'View SK100' }));
+    const dialog = screen.getByRole('dialog', { name: 'SK100' });
+    expect(
+      within(dialog).getByRole('button', { name: 'Sold out' }),
+    ).toBeDisabled();
+    fireEvent.click(dialog);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('disables the purchase of a ball without a size', async () => {
+    const [ball] = products;
+    mockFetch(() =>
+      Response.json({
+        products: [
+          { ...ball, variations: [{ ...ball.variations[0], ballSize: null }] },
+        ],
+      }),
+    );
+    const { container } = renderShop();
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'View Triple Truchet Tile' }),
+    );
+    expect(screen.getByRole('button', { name: 'Add to cart' })).toBeDisabled();
+    expect(screen.getByText(/not available to buy online yet/)).toBeVisible();
+    await expectNoA11yViolations(container);
+  });
+
+  it('has no accessibility violations in the list or product details', async () => {
+    mockShop();
+    const { container } = renderShop();
+    await screen.findByRole('heading', { name: 'SK100' });
+    await expectNoA11yViolations(container);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'View Triple Truchet Tile' }),
+    );
+    await expectNoA11yViolations(container);
+  });
+
+  it('opens the custom ball form and keeps the text after a close', async () => {
+    mockShop();
+    const { container } = renderShop();
+    await screen.findByRole('heading', { name: 'SK100' });
+    const openButton = screen.getByRole('button', {
+      name: 'Order a custom ball',
+    });
+    fireEvent.click(openButton);
+    const dialog = screen.getByRole('dialog', { name: 'Order a custom ball' });
+    const form = dialog.querySelector('form');
+    expect(form).toHaveAttribute('method', 'POST');
+    expect(form?.querySelector('[name="form-name"]')).toHaveValue('order');
+    await expectNoA11yViolations(container);
+
+    fireEvent.change(within(dialog).getByLabelText('Your name'), {
+      target: { value: 'Sam' },
+    });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: `View ${ball.name}` }),
-    ).toHaveFocus();
-  });
-
-  it('closes on a backdrop click and shows the next selected ball', () => {
-    renderCollectionPreview();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'View Triple Truchet Tile' }),
-    );
-    fireEvent.click(
-      screen.getByRole('dialog', { name: 'Triple Truchet Tile' }),
-    );
+    fireEvent.click(openButton);
+    expect(within(dialog).getByLabelText('Your name')).toHaveValue('Sam');
+    fireEvent.click(dialog);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'View SK100' }));
-    expect(screen.getByRole('dialog', { name: 'SK100' })).toBeVisible();
   });
 
-  it('has no accessibility violations in the collection or product details', async () => {
-    const { container } = render(<Shop />);
-    await expectNoA11yViolations(container);
-    screen
-      .getByRole('heading', {
-        name: 'The pre-made collection',
-        hidden: true,
-      })
-      .closest('section')!.hidden = false;
-    await expectNoA11yViolations(container);
-    fireEvent.click(
-      screen.getByRole('button', { name: 'View Triple Truchet Tile' }),
-    );
+  it('offers the custom ball form when the shop API fails', async () => {
+    mockFetch(() => new Response(null, { status: 503 }));
+    renderShop();
+    await screen.findByText('The online shop is not available right now.');
+    expect(
+      screen.getByRole('button', { name: 'Order a custom ball' }),
+    ).toBeVisible();
+  });
+
+  it('has no accessibility violations in the error state', async () => {
+    mockFetch(() => new Response(null, { status: 503 }));
+    const { container } = renderShop();
+    await screen.findByText('The online shop is not available right now.');
     await expectNoA11yViolations(container);
   });
 });
