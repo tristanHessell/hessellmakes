@@ -1,11 +1,12 @@
-import type {
-  BallCounts,
-  CheckoutRequest,
-  CheckoutResponse,
-  HealthResponse,
-  ShippingCountriesResponse,
-  ShippingQuoteResponse,
-  ShopProductsResponse,
+import {
+  BALL_SIZES,
+  type BallCounts,
+  type CheckoutRequest,
+  type CheckoutResponse,
+  type HealthResponse,
+  type ShippingCountriesResponse,
+  type ShippingQuoteResponse,
+  type ShopProductsResponse,
 } from './types.ts';
 
 // The site and the functions use the same origin.
@@ -62,14 +63,11 @@ export function getShippingCountries(
 
 export function getShippingQuote(
   country: string,
-  { mini, fullSize }: BallCounts,
+  balls: BallCounts,
   signal?: AbortSignal,
 ): Promise<ShippingQuoteResponse> {
-  const query = new URLSearchParams({
-    country,
-    mini: String(mini),
-    fullSize: String(fullSize),
-  });
+  const query = new URLSearchParams({ country });
+  for (const size of BALL_SIZES) query.set(size, String(balls[size]));
   return apiRequest<ShippingQuoteResponse>(`/shop/shipping?${query}`, {
     signal,
   });

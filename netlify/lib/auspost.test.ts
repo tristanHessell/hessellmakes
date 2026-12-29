@@ -22,13 +22,13 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('packParcels', () => {
   it.each([
-    [{ mini: 1, fullSize: 0 }, [500]],
-    [{ mini: 0, fullSize: 4 }, [4000]],
-    [{ mini: 0, fullSize: 5 }, [4000, 1000]],
-    [{ mini: 2, fullSize: 3 }, [4000]],
-    [{ mini: 7, fullSize: 3 }, [6500]],
-    [{ mini: 1, fullSize: 4 }, [4000, 500]],
-    [{ mini: 10, fullSize: 0 }, [5000]],
+    [{ size1: 1, size5: 0 }, [500]],
+    [{ size1: 0, size5: 4 }, [4000]],
+    [{ size1: 0, size5: 5 }, [4000, 1000]],
+    [{ size1: 2, size5: 3 }, [4000]],
+    [{ size1: 7, size5: 3 }, [6500]],
+    [{ size1: 1, size5: 4 }, [4000, 500]],
+    [{ size1: 10, size5: 0 }, [5000]],
   ])('packs %j into parcels of %j grams', (balls, expected) => {
     expect(packParcels(balls)).toEqual(expected);
   });
@@ -36,13 +36,13 @@ describe('packParcels', () => {
 
 describe('quoteShipping', () => {
   it.each([
-    [{ mini: 1, fullSize: 0 }, 1170, ['15x15x15 0.5']],
-    [{ mini: 2, fullSize: 0 }, 1600, ['30x15x15 1']],
-    [{ mini: 3, fullSize: 0 }, 2025, ['45x15x15 1.5']],
-    [{ mini: 4, fullSize: 0 }, 2445, ['30x30x15 2']],
-    [{ mini: 10, fullSize: 0 }, 6490, ['30x30x15 2', '30x15x15 1']],
-    [{ mini: 0, fullSize: 2 }, 3200, ['25x25x25 1']],
-    [{ mini: 2, fullSize: 1 }, 3200, ['30x15x15 1', '25x25x25 1']],
+    [{ size1: 1, size5: 0 }, 1170, ['15x15x15 0.5']],
+    [{ size1: 2, size5: 0 }, 1600, ['30x15x15 1']],
+    [{ size1: 3, size5: 0 }, 2025, ['45x15x15 1.5']],
+    [{ size1: 4, size5: 0 }, 2445, ['30x30x15 2']],
+    [{ size1: 10, size5: 0 }, 6490, ['30x30x15 2', '30x15x15 1']],
+    [{ size1: 0, size5: 2 }, 3200, ['25x25x25 1']],
+    [{ size1: 2, size5: 1 }, 3200, ['30x15x15 1', '25x25x25 1']],
   ])('prices %j in Australia as %i cents', async (balls, amount, boxes) => {
     const prices: Record<string, string> = {
       '0.5': '11.70',
@@ -79,7 +79,7 @@ describe('quoteShipping', () => {
       { code: STANDARD, price: '71.10' },
     ]);
     await expect(
-      quoteShipping('key', 'US', { mini: 0, fullSize: 2 }),
+      quoteShipping('key', 'US', { size1: 0, size5: 2 }),
     ).resolves.toEqual({ amount: 7110, currency: 'AUD' });
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(String(fetchSpy.mock.calls[0][0])).toMatch(
@@ -90,14 +90,14 @@ describe('quoteShipping', () => {
   it('uses Express when the country has no Standard service', async () => {
     mockServices(() => ({ code: EXPRESS, price: '66.90' }));
     await expect(
-      quoteShipping('key', 'BW', { mini: 0, fullSize: 1 }),
+      quoteShipping('key', 'BW', { size1: 0, size5: 1 }),
     ).resolves.toEqual({ amount: 6690, currency: 'AUD' });
   });
 
   it('returns null when the country has no service', async () => {
     mockServices(() => []);
     await expect(
-      quoteShipping('key', 'RU', { mini: 1, fullSize: 0 }),
+      quoteShipping('key', 'RU', { size1: 1, size5: 0 }),
     ).resolves.toBeNull();
   });
 
@@ -112,7 +112,7 @@ describe('quoteShipping', () => {
   ])('throws for %s', async (_, response) => {
     vi.spyOn(window, 'fetch').mockImplementation(async () => response());
     await expect(
-      quoteShipping('key', 'NZ', { mini: 1, fullSize: 0 }),
+      quoteShipping('key', 'NZ', { size1: 1, size5: 0 }),
     ).rejects.toThrow(/Australia Post/);
   });
 });
@@ -142,17 +142,17 @@ it('throws when the API key is missing', () => {
 describe('parseQuoteQuery', () => {
   it('accepts a country and the ball counts', () => {
     expect(
-      parseQuoteQuery(new URLSearchParams('country=NZ&mini=2&fullSize=0')),
-    ).toEqual({ country: 'NZ', balls: { mini: 2, fullSize: 0 } });
+      parseQuoteQuery(new URLSearchParams('country=NZ&size1=2&size5=0')),
+    ).toEqual({ country: 'NZ', balls: { size1: 2, size5: 0 } });
   });
 
   it.each([
     '',
-    'country=nz&mini=1&fullSize=0',
-    'country=NZ&mini=1',
-    'country=NZ&mini=0&fullSize=0',
-    'country=NZ&mini=6&fullSize=5',
-    'country=NZ&mini=-1&fullSize=2',
+    'country=nz&size1=1&size5=0',
+    'country=NZ&size1=1',
+    'country=NZ&size1=0&size5=0',
+    'country=NZ&size1=6&size5=5',
+    'country=NZ&size1=-1&size5=2',
   ])('rejects "%s"', (query) => {
     expect(parseQuoteQuery(new URLSearchParams(query))).toBeNull();
   });

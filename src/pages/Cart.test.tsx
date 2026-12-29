@@ -32,8 +32,8 @@ function product(
 }
 
 const products = [
-  product('A', 30000, 'fullSize', 1),
-  product('B', 6500, 'mini', 3),
+  product('A', 30000, 'size5', 1),
+  product('B', 6500, 'size1', 3),
 ];
 
 const countries = [
@@ -45,10 +45,10 @@ const countries = [
 // Charge different test prices, so each total is different.
 function quote(url: string): Response {
   const query = new URL(url, window.location.origin).searchParams;
-  const [mini, fullSize] =
+  const [size1, size5] =
     query.get('country') === 'AU' ? [1000, 1500] : [2000, 2500];
   const amount =
-    Number(query.get('mini')) * mini + Number(query.get('fullSize')) * fullSize;
+    Number(query.get('size1')) * size1 + Number(query.get('size5')) * size5;
   return Response.json({ shipping: { amount, currency: 'AUD' } });
 }
 

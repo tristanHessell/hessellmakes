@@ -1,4 +1,9 @@
-import { MAX_ORDER_QUANTITY, type BallCounts } from '../../src/api/types.ts';
+import {
+  BALL_SIZES,
+  MAX_ORDER_QUANTITY,
+  NO_BALLS,
+  type BallCounts,
+} from '../../src/api/types.ts';
 import { isCountryCode } from './auspost.ts';
 
 function readCount(value: string | null): number | null {
@@ -10,12 +15,15 @@ export function parseQuoteQuery(
   query: URLSearchParams,
 ): { country: string; balls: BallCounts } | null {
   const country = query.get('country');
-  const mini = readCount(query.get('mini'));
-  const fullSize = readCount(query.get('fullSize'));
-  if (!isCountryCode(country) || mini === null || fullSize === null) {
-    return null;
+  if (!isCountryCode(country)) return null;
+  const balls: BallCounts = { ...NO_BALLS };
+  let total = 0;
+  for (const size of BALL_SIZES) {
+    const count = readCount(query.get(size));
+    if (count === null) return null;
+    balls[size] = count;
+    total += count;
   }
-  const total = mini + fullSize;
   if (total < 1 || total > MAX_ORDER_QUANTITY) return null;
-  return { country, balls: { mini, fullSize } };
+  return { country, balls };
 }

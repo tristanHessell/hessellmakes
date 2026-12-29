@@ -4,20 +4,24 @@ import type { SquareCatalogObject } from './square.ts';
 // The name of the custom attribute in the Square Dashboard.
 const BALL_SIZE_ATTRIBUTE = 'Ball Size';
 
-// Ignore case, spaces, and punctuation, so "Full Size" equals "full-size".
+// Ignore case, spaces, and punctuation, so "Size 5" equals "size-5".
 function normalise(text: string | undefined): string {
   return (text ?? '')
     .toLowerCase()
-    .replace(/[^a-z]+/g, '-')
+    .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 }
 
 function toBallSize(text: string | undefined): BallSize | null {
+  // Square can still hold the old names, "Mini" and "Full Size".
+  // Remove these 2 cases when each ball in Square has a new name.
   switch (normalise(text)) {
+    case 'size-1':
     case 'mini':
-      return 'mini';
+      return 'size1';
+    case 'size-5':
     case 'full-size':
-      return 'fullSize';
+      return 'size5';
     default:
       return null;
   }

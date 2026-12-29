@@ -13,16 +13,16 @@ export type ShippingQuote =
 // Do not send a request when the order has no balls.
 export function useShippingQuote(
   country: string,
-  { mini, fullSize }: BallCounts,
+  { size1, size5 }: BallCounts,
 ): { quote: ShippingQuote; retry: () => void } {
   const [attempt, setAttempt] = useState(0);
-  const key = `${country}/${mini}/${fullSize}/${attempt}`;
+  const key = `${country}/${size1}/${size5}/${attempt}`;
   const [result, setResult] = useState<{ key: string; quote: ShippingQuote }>();
 
   useEffect(() => {
-    if (mini + fullSize === 0) return;
+    if (size1 + size5 === 0) return;
     const controller = new AbortController();
-    getShippingQuote(country, { mini, fullSize }, controller.signal)
+    getShippingQuote(country, { size1, size5 }, controller.signal)
       .then(({ shipping }) =>
         setResult({
           key,
@@ -37,7 +37,7 @@ export function useShippingQuote(
         }
       });
     return () => controller.abort();
-  }, [key, country, mini, fullSize]);
+  }, [key, country, size1, size5]);
 
   return {
     // An old result is not correct for the new order, so do not show it.

@@ -1,5 +1,6 @@
 import {
   AUSTRALIA,
+  BALL_SIZES,
   type BallCounts,
   type BallSize,
   type Money,
@@ -21,32 +22,35 @@ const DESTINATION_POSTCODE = '2000';
 
 // The space for one ball is a cube with this side in cm.
 // The weight includes the box and the packaging.
-const BOXES: Record<BallSize, { side: number; grams: number }> = {
-  mini: { side: 15, grams: 500 },
-  fullSize: { side: 25, grams: 1000 },
+// `perLayer` is the number of balls in one layer of an international parcel.
+const BOXES: Record<
+  BallSize,
+  { side: number; grams: number; perLayer: number }
+> = {
+  size1: { side: 15, grams: 500, perLayer: 4 },
+  size5: { side: 25, grams: 1000, perLayer: 1 },
 };
 
 // The box dimensions in cm for each order in Australia.
 // The position in the list is the number of balls in the box, minus 1.
-// One box for 2 full size balls costs more than 2 boxes to a distant address.
-// Thus each full size ball has its own box.
+// One box for 2 size 5 balls costs more than 2 boxes to a distant address.
+// Thus each size 5 ball has its own box.
 const DOMESTIC_BOXES: Record<BallSize, [number, number, number][]> = {
-  mini: [
+  size1: [
     [15, 15, 15],
     [30, 15, 15],
     [45, 15, 15],
     [30, 30, 15],
   ],
-  fullSize: [[25, 25, 25]],
+  size5: [[25, 25, 25]],
 };
 
 // An international parcel can be 105 cm long, with a girth of 140 cm.
 // The API does not check these limits, because it does not ask for the size.
 // The balls go in layers along the length of the parcel.
-// A layer is 1 full size ball, or 4 mini balls in a 30 cm square.
+// A layer is 1 size 5 ball, or 4 size 1 balls in a 30 cm square.
 // The widest layer has a girth of 120 cm, and 10 balls weigh less than 20 kg.
 const MAX_LENGTH = 105;
-const MINIS_IN_LAYER = 4;
 
 const DOMESTIC_SERVICES = ['AUS_PARCEL_REGULAR'];
 
@@ -124,24 +128,24 @@ async function priceParcel(
 }
 
 // Put the balls of an order into parcels, and return the parcel weights.
-// Put the full size balls in first, and then fill the space with mini balls.
-export function packParcels({ mini, fullSize }: BallCounts): number[] {
+// Put the largest balls in first, and then fill the space with smaller balls.
+export function packParcels(balls: BallCounts): number[] {
   const parcels: number[] = [];
-  let minisLeft = mini;
-  let fullSizeLeft = fullSize;
-  while (minisLeft + fullSizeLeft > 0) {
-    const fullSizeCount = Math.min(
-      fullSizeLeft,
-      Math.floor(MAX_LENGTH / BOXES.fullSize.side),
-    );
-    const space = MAX_LENGTH - fullSizeCount * BOXES.fullSize.side;
-    const layers = Math.floor(space / BOXES.mini.side);
-    const miniCount = Math.min(minisLeft, layers * MINIS_IN_LAYER);
-    parcels.push(
-      fullSizeCount * BOXES.fullSize.grams + miniCount * BOXES.mini.grams,
-    );
-    fullSizeLeft -= fullSizeCount;
-    minisLeft -= miniCount;
+  const left = { ...balls };
+  const largestFirst = BALL_SIZES.toSorted(
+    (a, b) => BOXES[b].side - BOXES[a].side,
+  );
+  while (BALL_SIZES.some((size) => left[size] > 0)) {
+    let space = MAX_LENGTH;
+    let weight = 0;
+    for (const size of largestFirst) {
+      const { side, grams, perLayer } = BOXES[size];
+      const count = Math.min(left[size], Math.floor(space / side) * perLayer);
+      space -= Math.ceil(count / perLayer) * side;
+      weight += count * grams;
+      left[size] -= count;
+    }
+    parcels.push(weight);
   }
   return parcels;
 }
@@ -159,7 +163,7 @@ export async function quoteShipping(
     parcels.set(path, (parcels.get(path) ?? 0) + count);
 
   if (country === AUSTRALIA) {
-    for (const size of ['mini', 'fullSize'] as const) {
+    for (const size of BALL_SIZES) {
       const boxes = DOMESTIC_BOXES[size];
       // Fill the largest box first, and put the other balls in one more box.
       const full = Math.floor(balls[size] / boxes.length);
