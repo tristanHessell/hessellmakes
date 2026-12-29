@@ -19,7 +19,7 @@ const products: ShopProduct[] = [
         price: { amount: 25000, currency: 'AUD' },
         stock: 2,
         available: true,
-        ballSize: 'fullSize',
+        ballSize: 'size5',
       },
     ],
   },

@@ -12,8 +12,8 @@ const definition: SquareCatalogObject = {
     name: 'Ball Size',
     selection_config: {
       allowed_selections: [
-        { uid: 'UID-MINI', name: 'Mini' },
-        { uid: 'UID-FULL', name: 'Full Size' },
+        { uid: 'UID-1', name: 'Size 1' },
+        { uid: 'UID-5', name: 'Size 5' },
       ],
     },
   },
@@ -56,13 +56,15 @@ function ball(
 
 describe('readBallSize', () => {
   it.each([
-    ['a selection on the item', selection('UID-MINI'), undefined, 'mini'],
-    ['a selection on the item', selection('UID-FULL'), undefined, 'fullSize'],
-    ['text on the item', text('Full Size'), undefined, 'fullSize'],
-    ['text in a different case', text('full-size '), undefined, 'fullSize'],
-    ['the variation first', text('Full Size'), text('Mini'), 'mini'],
+    ['a selection on the item', selection('UID-1'), undefined, 'size1'],
+    ['a selection on the item', selection('UID-5'), undefined, 'size5'],
+    ['text on the item', text('Size 5'), undefined, 'size5'],
+    ['text in a different case', text('size-5 '), undefined, 'size5'],
+    ['the variation first', text('Size 5'), text('Size 1'), 'size1'],
+    ['the old name of size 1', text('Mini'), undefined, 'size1'],
+    ['the old name of size 5', text('Full Size'), undefined, 'size5'],
     ['an unknown selection', selection('UID-OTHER'), undefined, null],
-    ['unknown text', text('Medium'), undefined, null],
+    ['a size that the shop does not sell', text('Size 3'), undefined, null],
     ['no attribute', undefined, undefined, null],
   ])('reads %s', (_, itemAttributes, variationAttributes, expected) => {
     const { item, variation } = ball(itemAttributes, variationAttributes);
@@ -80,14 +82,14 @@ describe('checkOrder', () => {
   }
 
   const catalog = [
-    tracked('MINI', 'UID-MINI'),
-    tracked('FULL', 'UID-FULL'),
+    tracked('SIZE1', 'UID-1'),
+    tracked('SIZE5', 'UID-5'),
     tracked('NONE', 'UID-OTHER'),
     definition,
   ];
   const stock = new Map([
-    ['MINI-V', 2],
-    ['FULL-V', 1],
+    ['SIZE1-V', 2],
+    ['SIZE5-V', 1],
     ['NONE-V', 1],
   ]);
 
@@ -103,11 +105,11 @@ describe('checkOrder', () => {
   it('counts the balls of each size', () => {
     expect(
       check([
-        ['MINI-V', 2],
-        ['FULL-V', 1],
+        ['SIZE1-V', 2],
+        ['SIZE5-V', 1],
       ]),
     ).toEqual({
-      balls: { mini: 2, fullSize: 1 },
+      balls: { size1: 2, size5: 1 },
       subtotal: { amount: 75000, currency: 'AUD' },
     });
   });
@@ -115,28 +117,28 @@ describe('checkOrder', () => {
   it('returns each item that the shop cannot sell', () => {
     expect(
       check([
-        ['MINI-V', 1],
-        ['FULL-V', 2],
+        ['SIZE1-V', 1],
+        ['SIZE5-V', 2],
         ['NONE-V', 1],
         ['OTHER', 1],
       ]),
     ).toEqual({
       unavailable: [
-        { variationId: 'FULL-V', quantity: 1 },
+        { variationId: 'SIZE5-V', quantity: 1 },
         { variationId: 'NONE-V', quantity: 0 },
         { variationId: 'OTHER', quantity: 0 },
       ],
     });
-    expect(check([['MINI-V', 1]], new Map())).toEqual({
-      unavailable: [{ variationId: 'MINI-V', quantity: 0 }],
+    expect(check([['SIZE1-V', 1]], new Map())).toEqual({
+      unavailable: [{ variationId: 'SIZE1-V', quantity: 0 }],
     });
   });
 });
 
 describe('paymentLink', () => {
   const items = [
-    { variationId: 'MINI-V', quantity: 2 },
-    { variationId: 'FULL-V', quantity: 1 },
+    { variationId: 'SIZE1-V', quantity: 2 },
+    { variationId: 'SIZE5-V', quantity: 1 },
   ];
   const shipping = { amount: 5010, currency: 'AUD' };
 
@@ -147,8 +149,8 @@ describe('paymentLink', () => {
       order: {
         location_id: LOCATION,
         line_items: [
-          { catalog_object_id: 'MINI-V', quantity: '2' },
-          { catalog_object_id: 'FULL-V', quantity: '1' },
+          { catalog_object_id: 'SIZE1-V', quantity: '2' },
+          { catalog_object_id: 'SIZE5-V', quantity: '1' },
         ],
       },
       checkout_options: {
@@ -170,8 +172,8 @@ describe('paymentLink', () => {
       REDIRECT,
     );
     expect(link.order.line_items).toEqual([
-      { catalog_object_id: 'MINI-V', quantity: '2' },
-      { catalog_object_id: 'FULL-V', quantity: '1' },
+      { catalog_object_id: 'SIZE1-V', quantity: '2' },
+      { catalog_object_id: 'SIZE5-V', quantity: '1' },
       { name: 'US duty', quantity: '1', base_price_money: duty },
     ]);
   });
@@ -189,7 +191,7 @@ describe('paymentLink', () => {
 });
 
 it('adds the ball size to a shop product', () => {
-  const { item } = ball(selection('UID-FULL'));
+  const { item } = ball(selection('UID-5'));
   const [product] = toShopProducts([item, definition], new Map(), LOCATION);
-  expect(product.variations[0].ballSize).toBe('fullSize');
+  expect(product.variations[0].ballSize).toBe('size5');
 });

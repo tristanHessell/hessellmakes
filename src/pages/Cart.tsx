@@ -4,6 +4,7 @@ import { ApiError, createCheckout } from '../api/client';
 import {
   AUSTRALIA,
   MAX_ORDER_QUANTITY,
+  NO_BALLS,
   type BallCounts,
   type CheckoutItem,
   type CheckoutUnavailableResponse,
@@ -80,7 +81,7 @@ export function Cart() {
     lines.length > 0 &&
     lines.every(({ sale, quantity }) => sale && quantity <= sale.limit);
   let subtotal = 0;
-  const balls: BallCounts = { mini: 0, fullSize: 0 };
+  const balls: BallCounts = { ...NO_BALLS };
   for (const { sale, quantity } of lines) {
     if (!sale || !canCheckout) continue;
     subtotal += sale.price.amount * quantity;

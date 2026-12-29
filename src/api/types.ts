@@ -11,10 +11,16 @@ export interface Money {
   currency: string;
 }
 
-export type BallSize = 'mini' | 'fullSize';
+// The standard soccer ball sizes that the shop sells.
+// The names are also the query parameters of the shipping quote.
+export const BALL_SIZES = ['size1', 'size5'] as const;
+
+export type BallSize = (typeof BALL_SIZES)[number];
 
 // The number of balls of each size in an order.
 export type BallCounts = Record<BallSize, number>;
+
+export const NO_BALLS: Readonly<BallCounts> = { size1: 0, size5: 0 };
 
 // The country code that Australia Post and Square use for Australia.
 export const AUSTRALIA = 'AU';

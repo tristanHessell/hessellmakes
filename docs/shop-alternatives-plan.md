@@ -376,7 +376,7 @@ The `www` host redirects to this origin.
   - **Implementation Tasks:**
     - [ ] **Configure:** Verify the Square account; complete payouts, shipping, and customer policies.
     - [ ] **Configure:** Add each ball to the Square catalogue with tracked stock of one.
-    - [ ] **Configure:** Set the `Ball Size` custom attribute of each ball to `Mini` or `Full Size`.
+    - [ ] **Configure:** Set the `Ball Size` custom attribute of each ball to `Size 1` or `Size 5`.
     - [ ] **Configure:** Set `SQUARE_ACCESS_TOKEN`, `SQUARE_LOCATION_ID`, and `SQUARE_ENVIRONMENT` in Netlify.
     - [ ] **Verify:** Complete a sandbox payment, a refund, a stock decrease, and an email receipt.
     - [ ] **Verify:** Confirm prices cannot change through browser tampering.

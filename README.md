@@ -39,7 +39,7 @@ The server adds a shipping fee to each payment link.
 The [Australia Post PAC API](https://developers.auspost.com.au/apis/pac/reference) calculates the fee from the country that the buyer selects.
 These rules apply:
 
-- In Australia, each full size ball is one Parcel Post parcel, and one parcel holds up to 4 mini balls.
+- In Australia, each size 5 ball is one Parcel Post parcel, and one parcel holds up to 4 size 1 balls.
   The fee is the sum of the parcel prices.
 - For other countries, the balls go into as few parcels as possible.
   Australia Post permits a length of 105 cm, a girth of 140 cm, and a weight of 20 kg for each parcel.
@@ -59,7 +59,10 @@ The box size and the packed weight of each ball size are in `netlify/lib/auspost
 The Square API does not give the shipping weight field of an item, so the shop cannot use that field.
 A domestic box with a cubic weight of more than 5 kg needs a code change, because its price changes with the distance.
 
-Set the `Ball Size` custom attribute of each ball to `Mini` or `Full Size` in Square.
+Set the `Ball Size` custom attribute of each ball to `Size 1` or `Size 5` in Square.
+The shop also accepts the old names, `Mini` and `Full Size`, until each ball in Square has a new name.
+To sell another size, add it to `BALL_SIZES` in `src/api/types.ts`, and then correct each type error.
+Also add its Square name in `netlify/lib/shipping.ts`.
 The shop shows a ball without a valid size, but a buyer cannot purchase it.
 The shop shows the HessellMakes logo for a ball without a photo.
 The server asks Square to preselect the country of the buyer.

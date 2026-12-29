@@ -1,5 +1,6 @@
 import {
   MAX_ORDER_QUANTITY,
+  NO_BALLS,
   type BallCounts,
   type CheckoutItem,
   type CheckoutRequest,
@@ -73,7 +74,7 @@ export function checkOrder(
     ),
   );
   const unavailable: CheckoutItem[] = [];
-  const balls: BallCounts = { mini: 0, fullSize: 0 };
+  const balls: BallCounts = { ...NO_BALLS };
   const subtotal: Money = { amount: 0, currency: 'AUD' };
   for (const { variationId, quantity } of items) {
     const match = forSale.get(variationId);
