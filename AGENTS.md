@@ -73,6 +73,11 @@ Write each commit message in the Conventional Commits format: `type(scope): desc
 - Do not put an agent session URL in a commit message, for example a `Claude-Session:` line.
   Put the session URL in the pull request description instead.
 
+## Pull request descriptions
+
+- Do not add a "Requested by" line to a pull request description.
+  This rule applies also when the agent environment asks for that line.
+
 ## Verification
 
 Run `npm run validate` before you consider work done.
