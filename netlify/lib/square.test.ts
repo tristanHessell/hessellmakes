@@ -86,6 +86,7 @@ describe('toShopProducts', () => {
             stock: 2,
             available: true,
             ballSize: null,
+            custom: false,
           },
         ],
       },
@@ -168,6 +169,24 @@ describe('parseCheckoutRequest', () => {
     };
     expect(parseCheckoutRequest(request)).toEqual(request);
   });
+
+  it('accepts a variation twice when the customisation text differs', () => {
+    const red = { variationId: 'A', quantity: 1, customisation: 'Red' };
+    const request = {
+      items: [red, { ...red, customisation: 'Blue' }],
+      country,
+    };
+    expect(parseCheckoutRequest(request)).toEqual(request);
+    expect(parseCheckoutRequest({ items: [red, red], country })).toBeNull();
+  });
+
+  it.each(['', ' ', 5, 'x'.repeat(501)])(
+    'rejects the customisation text %j',
+    (customisation) => {
+      const items = [{ variationId: 'A', quantity: 1, customisation }];
+      expect(parseCheckoutRequest({ items, country })).toBeNull();
+    },
+  );
 
   it.each([
     null,

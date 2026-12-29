@@ -1,5 +1,7 @@
 import {
+  MAX_CUSTOMISATION_LENGTH,
   MAX_ORDER_QUANTITY,
+  isSameLine,
   NO_BALLS,
   type BallCounts,
   type CheckoutItem,
@@ -18,7 +20,10 @@ import {
 
 function parseItem(value: unknown): CheckoutItem | null {
   if (typeof value !== 'object' || value === null) return null;
-  const { variationId, quantity } = value as Record<string, unknown>;
+  const { variationId, quantity, customisation } = value as Record<
+    string,
+    unknown
+  >;
   if (
     typeof variationId !== 'string' ||
     !/^[A-Za-z0-9_-]{1,192}$/.test(variationId)
@@ -32,7 +37,15 @@ function parseItem(value: unknown): CheckoutItem | null {
   ) {
     return null;
   }
-  return { variationId, quantity };
+  if (customisation === undefined) return { variationId, quantity };
+  if (
+    typeof customisation !== 'string' ||
+    customisation.trim() === '' ||
+    customisation.length > MAX_CUSTOMISATION_LENGTH
+  ) {
+    return null;
+  }
+  return { variationId, quantity, customisation };
 }
 
 // Return a valid checkout request, or null for a bad request body.
@@ -47,9 +60,7 @@ export function parseCheckoutRequest(body: unknown): CheckoutRequest | null {
   for (const value of items) {
     const item = parseItem(value);
     if (!item) return null;
-    // A repeated ID can pass the stock check of each line, so reject it.
-    if (validItems.some(({ variationId }) => variationId === item.variationId))
-      return null;
+    if (validItems.some((other) => isSameLine(other, item))) return null;
     validItems.push(item);
   }
   const total = validItems.reduce((sum, { quantity }) => sum + quantity, 0);
@@ -73,10 +84,16 @@ export function checkOrder(
       ]),
     ),
   );
+  // Custom balls can put a variation on more than one line.
+  // Compare the total of each variation with the stock.
+  const quantities = new Map<string, number>();
+  for (const { variationId, quantity } of items) {
+    quantities.set(variationId, (quantities.get(variationId) ?? 0) + quantity);
+  }
   const unavailable: CheckoutItem[] = [];
   const balls: BallCounts = { ...NO_BALLS };
   const subtotal: Money = { amount: 0, currency: 'AUD' };
-  for (const { variationId, quantity } of items) {
+  for (const [variationId, quantity] of quantities) {
     const match = forSale.get(variationId);
     const size = match && readBallSize(match.item, match.variation, catalog);
     const price =
@@ -114,9 +131,11 @@ export function paymentLink(
     order: {
       location_id: locationId,
       line_items: [
-        ...items.map(({ variationId, quantity }) => ({
+        // The note gives the owner the customisation text of the buyer.
+        ...items.map(({ variationId, quantity, customisation }) => ({
           catalog_object_id: variationId,
           quantity: String(quantity),
+          ...(customisation && { note: customisation }),
         })),
         // The duty is not in the catalogue, so send its name and amount.
         ...(duty

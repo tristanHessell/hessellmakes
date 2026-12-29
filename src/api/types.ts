@@ -50,6 +50,8 @@ export interface ShopVariation {
   // The value is null when Square has no valid ball size for the variation.
   // The shop does not sell a variation without a size.
   ballSize: BallSize | null;
+  // The buyer describes the changes that they want on a custom ball.
+  custom: boolean;
 }
 
 export interface ShopProduct {
@@ -67,9 +69,22 @@ export interface ShopProductsResponse {
 // One order can hold this number of balls.
 export const MAX_ORDER_QUANTITY = 10;
 
+// The customisation text of one cart line can have this many characters.
+export const MAX_CUSTOMISATION_LENGTH = 500;
+
 export interface CheckoutItem {
   variationId: string;
   quantity: number;
+  // The text that the buyer writes for a custom ball.
+  customisation?: string;
+}
+
+// Two custom balls of one variation are on different lines when their text differs.
+export function isSameLine(
+  a: Omit<CheckoutItem, 'quantity'>,
+  b: Omit<CheckoutItem, 'quantity'>,
+): boolean {
+  return a.variationId === b.variationId && a.customisation === b.customisation;
 }
 
 export interface CheckoutRequest {
@@ -82,6 +97,7 @@ export interface CheckoutRequest {
 export interface CheckoutUnavailableResponse {
   error: string;
   // The quantity is the number of balls that the buyer can still order.
+  // It is the total for the variation, not for one cart line.
   unavailable: CheckoutItem[];
 }
 

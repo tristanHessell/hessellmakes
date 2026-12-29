@@ -1,4 +1,5 @@
 import type { ShopProduct, ShopVariation } from '../../src/api/types.ts';
+import { readCustom } from './attributes.ts';
 import { readBallSize } from './shipping.ts';
 
 // Square sends this API version in each request.
@@ -87,6 +88,7 @@ export interface SquareCatalogObject {
       name?: string;
       custom_attribute_definition_id?: string;
       string_value?: string;
+      boolean_value?: boolean;
       selection_uid_values?: string[];
     }
   >;
@@ -279,6 +281,7 @@ export function toShopProducts(
           stock: count,
           available: !soldOut,
           ballSize: readBallSize(item, variation, objects),
+          custom: readCustom(item, variation, objects),
         };
       });
       const imageId = item.item_data?.image_ids?.[0];

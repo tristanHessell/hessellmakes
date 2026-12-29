@@ -1,3 +1,4 @@
+import type { CheckoutItem } from '../../src/api/types.ts';
 import { checkOrder, paymentLink } from './checkout.ts';
 import { readBallSize } from './shipping.ts';
 import { toShopProducts, type SquareCatalogObject } from './square.ts';
@@ -114,6 +115,20 @@ describe('checkOrder', () => {
     });
   });
 
+  it('adds the lines of one variation before it checks the stock', () => {
+    const [first, second] = ['Red', 'Blue'].map((customisation) => ({
+      variationId: 'SIZE1-V',
+      quantity: 1,
+      customisation,
+    }));
+    const order = (items: CheckoutItem[]) =>
+      checkOrder(items, catalog, stock, LOCATION);
+    expect(order([first, second])).toMatchObject({ balls: { size1: 2 } });
+    expect(order([first, { ...second, quantity: 2 }])).toEqual({
+      unavailable: [{ variationId: 'SIZE1-V', quantity: 2 }],
+    });
+  });
+
   it('returns each item that the shop cannot sell', () => {
     expect(
       check([
@@ -162,6 +177,21 @@ describe('paymentLink', () => {
     });
   });
 
+  it('sends the customisation text as the note of its ball', () => {
+    const [ball, other] = items;
+    const link = paymentLink(
+      { items: [{ ...ball, customisation: 'Red' }, other], country: 'AU' },
+      shipping,
+      null,
+      LOCATION,
+      REDIRECT,
+    );
+    expect(link.order.line_items).toEqual([
+      { catalog_object_id: 'SIZE1-V', quantity: '2', note: 'Red' },
+      { catalog_object_id: 'SIZE5-V', quantity: '1' },
+    ]);
+  });
+
   it('adds the US duty as a line item', () => {
     const duty = { amount: 10313, currency: 'AUD' };
     const link = paymentLink(
@@ -194,4 +224,19 @@ it('adds the ball size to a shop product', () => {
   const { item } = ball(selection('UID-5'));
   const [product] = toShopProducts([item, definition], new Map(), LOCATION);
   expect(product.variations[0].ballSize).toBe('size5');
+});
+
+it.each([
+  ['on for the item', true, undefined, true],
+  ['on for the variation', undefined, true, true],
+  ['off', false, false, false],
+  ['not set', undefined, undefined, false],
+])('reads a Custom toggle that is %s', (_, onItem, onVariation, expected) => {
+  const toggle = (value?: boolean): Attributes =>
+    value === undefined
+      ? undefined
+      : { 'Square:def': { name: 'Custom', boolean_value: value } };
+  const { item } = ball(toggle(onItem), toggle(onVariation));
+  const [product] = toShopProducts([item], new Map(), LOCATION);
+  expect(product.variations[0].custom).toBe(expected);
 });

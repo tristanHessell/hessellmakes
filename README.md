@@ -24,12 +24,11 @@ Each other page uses a direct path, for example `/portfolio` or `/about`.
 The Shop page at `/shop` sells pre-made balls through [Square](https://developer.squareup.com).
 The [shop alternatives plan](docs/shop-alternatives-plan.md) compares the providers that were considered.
 The [image CDN plan](docs/image-cdn-plan.md) covers Netlify delivery and image formats for the web.
-The Shop page does not sell custom balls through Square.
-Its custom ball section opens a dialog with the form from the `/order` page.
+The custom ball section opens a dialog with the form from the `/order` page.
 
 The Square catalogue is the source of products, prices, images, and stock.
 The `/api/shop/products` function reads the catalogue and the stock counts.
-The browser stores the variation IDs and the quantities in the cart.
+The browser stores the variation IDs, the quantities, and the customisation text in the cart.
 The cart page at `/cart` uses noindex, and the header links to it only when the cart has a ball.
 The `/api/shop/checkout` function creates one Square payment link for all the balls in the cart.
 The function first checks that Square has enough stock of each ball.
@@ -64,6 +63,10 @@ The shop also accepts the old names, `Mini` and `Full Size`, until each ball in 
 To sell another size, add it to `BALL_SIZES` in `src/api/types.ts`, and then correct each type error.
 Also add its Square name in `netlify/lib/shipping.ts`.
 The shop shows a ball without a valid size, but a buyer cannot purchase it.
+Turn on the `Custom` toggle attribute of a ball in Square to sell it as a custom ball.
+The buyer must then write customisation details of up to 500 characters before they add the ball to the cart.
+The checkout sends this text to Square as the note of the line item.
+Custom balls with different text are separate lines in the cart and in the order.
 The shop shows the HessellMakes logo for a ball without a photo.
 The server asks Square to preselect the country of the buyer.
 The buyer can change the country.

@@ -183,6 +183,18 @@
   font: inherit;
 }
 
+.optionLabel textarea {
+  font-weight: 400;
+  resize: vertical;
+}
+
+.helpText {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-weight: 400;
+  line-height: 1.6;
+}
+
 .dialog {
   width: calc(100% - 2.5rem);
   max-width: 820px;

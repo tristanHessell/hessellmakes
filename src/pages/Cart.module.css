@@ -52,6 +52,12 @@
   color: var(--color-text-muted);
 }
 
+.details .customisation {
+  margin: 0.25rem 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
 .removeButton,
 .retryButton,
 .checkoutButton {

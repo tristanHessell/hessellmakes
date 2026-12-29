@@ -1,16 +1,9 @@
 import type { BallSize } from '../../src/api/types.ts';
+import { findAttribute, normalise } from './attributes.ts';
 import type { SquareCatalogObject } from './square.ts';
 
 // The name of the custom attribute in the Square Dashboard.
 const BALL_SIZE_ATTRIBUTE = 'Ball Size';
-
-// Ignore case, spaces, and punctuation, so "Size 5" equals "size-5".
-function normalise(text: string | undefined): string {
-  return (text ?? '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-}
 
 function toBallSize(text: string | undefined): BallSize | null {
   // Square can still hold the old names, "Mini" and "Full Size".
@@ -27,27 +20,20 @@ function toBallSize(text: string | undefined): BallSize | null {
   }
 }
 
-function attributeText(
+function ballSizeText(
   object: SquareCatalogObject,
   catalog: SquareCatalogObject[],
 ): string | undefined {
-  for (const value of Object.values(object.custom_attribute_values ?? {})) {
-    const definition = catalog.find(
-      ({ id, type }) =>
-        type === 'CUSTOM_ATTRIBUTE_DEFINITION' &&
-        id === value.custom_attribute_definition_id,
-    )?.custom_attribute_definition_data;
-    const name = value.name ?? definition?.name;
-    if (normalise(name) !== normalise(BALL_SIZE_ATTRIBUTE)) continue;
+  const attribute = findAttribute(object, catalog, BALL_SIZE_ATTRIBUTE);
+  if (!attribute) return undefined;
 
-    // A selection attribute holds an ID, and the definition holds its name.
-    const selectionId = value.selection_uid_values?.[0];
-    if (selectionId === undefined) return value.string_value;
-    return definition?.selection_config?.allowed_selections?.find(
-      ({ uid }) => uid === selectionId,
-    )?.name;
-  }
-  return undefined;
+  // A selection attribute holds an ID, and the definition holds its name.
+  const { value, definition } = attribute;
+  const selectionId = value.selection_uid_values?.[0];
+  if (selectionId === undefined) return value.string_value;
+  return definition?.selection_config?.allowed_selections?.find(
+    ({ uid }) => uid === selectionId,
+  )?.name;
 }
 
 // Read the ball size from the variation, or from its item.
@@ -58,6 +44,6 @@ export function readBallSize(
   catalog: SquareCatalogObject[],
 ): BallSize | null {
   return toBallSize(
-    attributeText(variation, catalog) ?? attributeText(item, catalog),
+    ballSizeText(variation, catalog) ?? ballSizeText(item, catalog),
   );
 }

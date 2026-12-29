@@ -1,6 +1,17 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type MouseEvent,
+} from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import type { Money, ShopProduct } from '../api/types';
+import {
+  MAX_CUSTOMISATION_LENGTH,
+  isSameLine,
+  type Money,
+  type ShopProduct,
+} from '../api/types';
 import { useCart } from '../cart/CartContext';
 import { useSeo } from '../hooks/useSeo';
 import { useShopProducts } from '../hooks/useShopProducts';
@@ -33,6 +44,8 @@ export function Shop() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [selected, setSelected] = useState<ShopProduct | null>(null);
   const [variationId, setVariationId] = useState('');
+  // The text remains when a buyer closes the dialog.
+  const [customisation, setCustomisation] = useState('');
   const [completed] = useState(
     () => searchParams.get('checkout') === 'complete',
   );
@@ -78,10 +91,25 @@ export function Shop() {
     selectedVariation.price &&
     selectedVariation.ballSize,
   );
-  const inCart =
-    items.find((item) => item.variationId === variationId)?.quantity ?? 0;
+  const inCart = items
+    .filter((item) => item.variationId === variationId)
+    .reduce((total, { quantity }) => total + quantity, 0);
   const stock = selectedVariation?.stock ?? null;
   const hasAllStock = canBuy && stock !== null && inCart >= stock;
+
+  function addToCart(event: FormEvent) {
+    event.preventDefault();
+    const line = {
+      variationId,
+      customisation: selectedVariation?.custom
+        ? customisation.trim()
+        : undefined,
+    };
+    const quantity =
+      items.find((item) => isSameLine(item, line))?.quantity ?? 0;
+    setQuantity(variationId, quantity + 1, line.customisation);
+    if (selectedVariation?.custom) setCustomisation('');
+  }
 
   return (
     <div className={styles.page}>
@@ -192,7 +220,7 @@ export function Shop() {
               size={480}
               className={styles.productImage}
             />
-            <div>
+            <form onSubmit={addToCart}>
               <p className={styles.eyebrow}>Hand-stitched leather</p>
               <h2 id="shop-ball-title">{selected.name}</h2>
               <p className={styles.description}>{selected.description}</p>
@@ -233,11 +261,36 @@ export function Shop() {
                   us through the Order page.
                 </p>
               )}
+              {canBuy && selectedVariation?.custom && (
+                <div className={styles.optionLabel}>
+                  <label htmlFor="shop-customisation">
+                    Customisation details
+                  </label>
+                  <textarea
+                    id="shop-customisation"
+                    className={styles.select}
+                    rows={4}
+                    maxLength={MAX_CUSTOMISATION_LENGTH}
+                    placeholder="Tell us the colours, team or text you want on your ball."
+                    aria-describedby="shop-customisation-help"
+                    required
+                    value={customisation}
+                    onChange={(event) => {
+                      // Spaces alone do not describe a ball.
+                      const { value } = event.target;
+                      setCustomisation(value.trim() === '' ? '' : value);
+                    }}
+                  />
+                  <p id="shop-customisation-help" className={styles.helpText}>
+                    Up to {MAX_CUSTOMISATION_LENGTH} characters. We include this
+                    text with your order.
+                  </p>
+                </div>
+              )}
               <button
-                type="button"
+                type="submit"
                 className={styles.purchaseButton}
                 disabled={!canBuy || isFull || hasAllStock}
-                onClick={() => setQuantity(variationId, inCart + 1)}
               >
                 {selectedVariation?.available ? 'Add to cart' : 'Sold out'}
               </button>
@@ -249,7 +302,7 @@ export function Shop() {
                   <Link to={`../${siteRoutes.cart.path}`}>View cart</Link>
                 )}
               </p>
-            </div>
+            </form>
           </div>
         )}
       </dialog>
