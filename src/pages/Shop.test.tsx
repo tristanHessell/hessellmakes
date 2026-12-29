@@ -20,6 +20,7 @@ const products: ShopProduct[] = [
         stock: 2,
         available: true,
         ballSize: 'size5',
+        custom: false,
       },
     ],
   },
@@ -36,6 +37,7 @@ const products: ShopProduct[] = [
         stock: 0,
         available: false,
         ballSize: null,
+        custom: false,
       },
     ],
   },
@@ -127,6 +129,9 @@ describe('Shop', () => {
     expect(window.localStorage.getItem('hessellmakes-cart')).toBe(
       '[{"variationId":"A-V","quantity":1}]',
     );
+    expect(
+      within(dialog).queryByLabelText('Customisation details'),
+    ).not.toBeInTheDocument();
     await expectNoA11yViolations(container);
     expect(within(dialog).getByText(/1 in your cart/)).toBeVisible();
     fireEvent.click(
@@ -138,6 +143,46 @@ describe('Shop', () => {
     expect(
       within(dialog).getByRole('button', { name: 'Add to cart' }),
     ).toBeDisabled();
+  });
+
+  it('needs the customisation text of a custom ball', async () => {
+    const [ball] = products;
+    mockFetch(() =>
+      Response.json({
+        products: [
+          {
+            ...ball,
+            variations: [{ ...ball.variations[0], stock: 3, custom: true }],
+          },
+        ],
+      }),
+    );
+    const { container } = renderShop();
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Triple Truchet Tile' }),
+    );
+    const add = screen.getByRole('button', { name: 'Add to cart' });
+    const details = screen.getByLabelText('Customisation details');
+    await expectNoA11yViolations(container);
+
+    fireEvent.click(add);
+    fireEvent.change(details, { target: { value: '  ' } });
+    fireEvent.click(add);
+    expect(window.localStorage.getItem('hessellmakes-cart')).toBeNull();
+
+    for (const text of ['Red', 'Red ', 'Blue']) {
+      fireEvent.change(details, { target: { value: text } });
+      fireEvent.click(add);
+      expect(details).toHaveValue('');
+    }
+    expect(
+      JSON.parse(window.localStorage.getItem('hessellmakes-cart') ?? ''),
+    ).toEqual([
+      { variationId: 'A-V', quantity: 2, customisation: 'Red' },
+      { variationId: 'A-V', quantity: 1, customisation: 'Blue' },
+    ]);
+    expect(screen.getByText(/3 in your cart.*no more of this/)).toBeVisible();
+    expect(add).toBeDisabled();
   });
 
   it('opens the dialog from a click on any part of the item', async () => {

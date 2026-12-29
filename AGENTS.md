@@ -126,7 +126,8 @@ A visitor reaches this page only through the URL.
   The user accepted this risk.
   Do not add a stock hold without approval from the user.
 - Custom requests use the shared order form, on the `/order` page and in the shop dialog.
-  Do not sell a custom ball through Square until the user asks for it.
+- A ball with the `Custom` toggle on in Square asks the buyer for customisation text.
+  Send this text as the note of the line item, so the owner sees it in the Square order.
 
 ### Styling and theme
 

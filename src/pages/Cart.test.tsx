@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import type { BallSize, ShopProduct } from '../api/types';
 import { CartProvider } from '../cart/CartContext';
@@ -26,6 +32,7 @@ function product(
         stock,
         available: true,
         ballSize,
+        custom: false,
       },
     ],
   };
@@ -212,6 +219,39 @@ describe('Cart', () => {
     fireEvent.change(quantity, { target: { value: '2' } });
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Checkout' })).toBeEnabled(),
+    );
+  });
+
+  it('shows and sends the text of each custom ball', async () => {
+    const { container, fetchSpy } = renderCart([], success);
+    const items = [
+      { variationId: 'B-V', quantity: 1, customisation: 'Red' },
+      { variationId: 'B-V', quantity: 1, customisation: 'Blue' },
+    ];
+    window.localStorage.setItem(KEY, JSON.stringify(items));
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
+    });
+    expect(await screen.findByText('Red')).toBeVisible();
+    // The stock is 3, and the other line has 1.
+    const [red] = screen.getAllByLabelText('Quantity of Ball B');
+    expect(red).toHaveTextContent(/^12$/);
+    fireEvent.change(red, { target: { value: '2' } });
+    await expectNoA11yViolations(container);
+
+    fireEvent.click(screen.getAllByRole('button', { name: /Remove/ })[1]);
+    expect(screen.queryByText('Blue')).not.toBeInTheDocument();
+    await clickCheckout();
+    await waitFor(() =>
+      expect(fetchSpy).toHaveBeenCalledWith(
+        '/api/shop/checkout',
+        expect.objectContaining({
+          body: JSON.stringify({
+            items: [{ ...items[0], quantity: 2 }],
+            country: 'AU',
+          }),
+        }),
+      ),
     );
   });
 

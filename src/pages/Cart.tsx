@@ -55,26 +55,35 @@ export function Cart() {
   }, []);
 
   const products = shop.status === 'ready' ? shop.products : [];
-  const lines = items.map(({ variationId: id, quantity }) => {
+  const lines = items.map((item) => {
+    const { variationId: id, quantity, customisation } = item;
     const product = products.find(({ variations }) =>
       variations.some((variation) => variation.id === id),
     );
-    const variation = product?.variations.find((item) => item.id === id);
+    const variation = product?.variations.find((option) => option.id === id);
     const price = variation?.price;
     const ballSize = variation?.ballSize;
-    const limit = variation?.available
+    const stock = variation?.available
       ? (unavailable.find(({ variationId }) => variationId === id)?.quantity ??
         variation.stock ??
         MAX_ORDER_QUANTITY)
       : 0;
+    // Custom balls can put a variation on more than one line.
+    const onOtherLines = items
+      .filter((other) => other.variationId === id && other !== item)
+      .reduce((total, other) => total + other.quantity, 0);
     return {
       id,
       quantity,
+      customisation,
       name: product?.name ?? 'Ball',
       option:
         product && product.variations.length > 1 ? variation?.name : undefined,
       imageUrl: product?.imageUrl,
-      sale: price && ballSize && limit > 0 ? { price, ballSize, limit } : null,
+      sale:
+        price && ballSize && stock > 0
+          ? { price, ballSize, stock, limit: stock - onOtherLines }
+          : null,
     };
   });
   const canCheckout =
@@ -101,8 +110,8 @@ export function Cart() {
     );
   }
 
-  function remove(id: string) {
-    setQuantity(id, 0);
+  function remove(id: string, customisation?: string) {
+    setQuantity(id, 0, customisation);
     setCheckoutFailed(false);
     // The button goes away, so move the focus to a stable element.
     headingRef.current?.focus();
@@ -146,60 +155,80 @@ export function Cart() {
       {lines.length > 0 && shop.status === 'ready' && (
         <>
           <ul className={styles.lines}>
-            {lines.map(({ id, quantity, name, option, imageUrl, sale }) => (
-              <li key={id} className={styles.line}>
-                <BallImage
-                  imageUrl={imageUrl}
-                  alt=""
-                  size={80}
-                  className={styles.image}
-                />
-                <div className={styles.details}>
-                  <h2>{name}</h2>
-                  {option && <p>{option}</p>}
-                  <p>
-                    {sale
-                      ? `${formatMoney(sale.price)}${quantity > 1 ? ' each' : ''}`
-                      : 'No longer available'}
-                  </p>
-                  {sale && quantity > sale.limit && (
-                    <p>Only {sale.limit} left in stock</p>
-                  )}
-                </div>
-                {sale && (
-                  <label className={styles.quantity}>
-                    Quantity
-                    <select
-                      aria-label={`Quantity of ${name}`}
-                      value={quantity}
-                      disabled={checkoutPending}
-                      onChange={(event) =>
-                        setQuantity(id, Number(event.target.value))
-                      }
-                    >
-                      {quantityOptions(quantity, sale.limit).map((value) => (
-                        <option
-                          key={value}
-                          value={value}
-                          disabled={value > sale.limit}
-                        >
-                          {value}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-                <button
-                  type="button"
-                  className={styles.removeButton}
-                  aria-label={`Remove ${name}`}
-                  disabled={checkoutPending}
-                  onClick={() => remove(id)}
+            {lines.map(
+              ({
+                id,
+                quantity,
+                customisation,
+                name,
+                option,
+                imageUrl,
+                sale,
+              }) => (
+                <li
+                  key={`${id} ${customisation ?? ''}`}
+                  className={styles.line}
                 >
-                  Remove
-                </button>
-              </li>
-            ))}
+                  <BallImage
+                    imageUrl={imageUrl}
+                    alt=""
+                    size={80}
+                    className={styles.image}
+                  />
+                  <div className={styles.details}>
+                    <h2>{name}</h2>
+                    {option && <p>{option}</p>}
+                    {customisation && (
+                      <p className={styles.customisation}>{customisation}</p>
+                    )}
+                    <p>
+                      {sale
+                        ? `${formatMoney(sale.price)}${quantity > 1 ? ' each' : ''}`
+                        : 'No longer available'}
+                    </p>
+                    {sale && quantity > sale.limit && (
+                      <p>Only {sale.stock} left in stock</p>
+                    )}
+                  </div>
+                  {sale && (
+                    <label className={styles.quantity}>
+                      Quantity
+                      <select
+                        aria-label={`Quantity of ${name}`}
+                        value={quantity}
+                        disabled={checkoutPending}
+                        onChange={(event) =>
+                          setQuantity(
+                            id,
+                            Number(event.target.value),
+                            customisation,
+                          )
+                        }
+                      >
+                        {quantityOptions(quantity, sale.limit).map((value) => (
+                          <option
+                            key={value}
+                            value={value}
+                            disabled={value > sale.limit}
+                          >
+                            {value}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  <button
+                    type="button"
+                    className={styles.removeButton}
+                    aria-label={`Remove ${name}`}
+                    disabled={checkoutPending}
+                    onClick={() => remove(id, customisation)}
+                  >
+                    Remove
+                  </button>
+                </li>
+              ),
+            )}
           </ul>
 
           {!canCheckout && (

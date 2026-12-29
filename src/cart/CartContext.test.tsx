@@ -61,9 +61,19 @@ describe('CartProvider', () => {
     '[{"variationId":"A","quantity":0}]',
     '[{"variationId":"A","quantity":11}]',
     '[{"variationId":"A","quantity":1},{"variationId":"A","quantity":1}]',
+    '[{"variationId":"A","quantity":1,"customisation":" "}]',
+    '[{"variationId":"A","quantity":1,"customisation":5}]',
   ])('ignores the bad stored value %s', (stored) => {
     renderCart(stored);
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it('keeps balls with different customisation text apart', () => {
+    renderCart(
+      '[{"variationId":"B","quantity":1,"customisation":"Red"},{"variationId":"B","quantity":1,"customisation":"Blue"}]',
+    );
+    fireEvent.click(screen.getByText('Set 2'));
+    expect(screen.getByRole('status')).toHaveTextContent('B1,B1,B2');
   });
 
   it('follows a change from another tab', () => {

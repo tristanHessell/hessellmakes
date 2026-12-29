@@ -7,19 +7,28 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { MAX_ORDER_QUANTITY, type CheckoutItem } from '../api/types';
+import {
+  MAX_CUSTOMISATION_LENGTH,
+  MAX_ORDER_QUANTITY,
+  isSameLine,
+  type CheckoutItem,
+} from '../api/types';
 
 const STORAGE_KEY = 'hessellmakes-cart';
 
 interface CartContextValue {
-  // The cart holds only IDs and quantities.
+  // The cart holds only IDs, quantities, and customisation text.
   // Thus the pages always show the current Square price.
   items: CheckoutItem[];
   // The number of balls in the cart.
   count: number;
   isFull: boolean;
-  // Set the quantity of a variation. A quantity of 0 removes it.
-  setQuantity: (variationId: string, quantity: number) => void;
+  // Set the quantity of a line. A quantity of 0 removes it.
+  setQuantity: (
+    variationId: string,
+    quantity: number,
+    customisation?: string,
+  ) => void;
   clearCart: () => void;
 }
 
@@ -31,11 +40,18 @@ function countBalls(items: CheckoutItem[]): number {
 
 function isCartItem(value: unknown): value is CheckoutItem {
   if (typeof value !== 'object' || value === null) return false;
-  const { variationId, quantity } = value as Record<string, unknown>;
+  const { variationId, quantity, customisation } = value as Record<
+    string,
+    unknown
+  >;
   return (
     typeof variationId === 'string' &&
     Number.isInteger(quantity) &&
-    Number(quantity) > 0
+    Number(quantity) > 0 &&
+    (customisation === undefined ||
+      (typeof customisation === 'string' &&
+        customisation.trim() !== '' &&
+        customisation.length <= MAX_CUSTOMISATION_LENGTH))
   );
 }
 
@@ -46,9 +62,11 @@ function readStoredCart(): CheckoutItem[] {
       window.localStorage.getItem(STORAGE_KEY) ?? '[]',
     );
     if (!Array.isArray(stored) || !stored.every(isCartItem)) return [];
-    const ids = new Set(stored.map(({ variationId }) => variationId));
     const isValid =
-      ids.size === stored.length && countBalls(stored) <= MAX_ORDER_QUANTITY;
+      stored.every(
+        (item, index) =>
+          stored.findIndex((other) => isSameLine(other, item)) === index,
+      ) && countBalls(stored) <= MAX_ORDER_QUANTITY;
     return isValid ? stored : [];
   } catch {
     return [];
@@ -90,13 +108,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
       items,
       count,
       isFull: count >= MAX_ORDER_QUANTITY,
-      setQuantity: (variationId, quantity) => {
-        const exists = items.some((item) => item.variationId === variationId);
+      setQuantity: (variationId, quantity, customisation) => {
+        // JSON leaves out the customisation when it is undefined.
+        const line = { variationId, quantity, customisation };
+        const exists = items.some((item) => isSameLine(item, line));
         const next = exists
-          ? items.map((item) =>
-              item.variationId === variationId ? { ...item, quantity } : item,
-            )
-          : [...items, { variationId, quantity }];
+          ? items.map((item) => (isSameLine(item, line) ? line : item))
+          : [...items, line];
         if (countBalls(next) > MAX_ORDER_QUANTITY) return;
         update(next.filter((item) => item.quantity > 0));
       },
