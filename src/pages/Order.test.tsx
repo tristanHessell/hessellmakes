@@ -22,8 +22,10 @@ describe('Order', () => {
     expect(location).toBeRequired();
     expect(screen.getByLabelText('Describe the ball you want')).toBeRequired();
     expect(
-      screen.getByLabelText('Drawings or reference images (optional)'),
-    ).toHaveAttribute('multiple');
+      screen.getByRole('group', {
+        name: 'Drawings or reference images (optional)',
+      }),
+    ).toBeVisible();
     expect(screen.getByRole('button', { name: 'Send enquiry' })).toBeVisible();
   });
 
