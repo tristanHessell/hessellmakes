@@ -25,7 +25,9 @@ export function Privacy() {
         <li>
           <strong>When you buy a ball:</strong> your name, contact details,
           delivery address and order details. You enter these on Square’s
-          checkout page.
+          checkout page. If you order a custom ball, you enter your
+          customisation details on our website, and we send them to Square with
+          your order.
         </li>
         <li>
           <strong>When you ask for a custom ball:</strong> your name, email
