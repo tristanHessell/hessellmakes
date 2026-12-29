@@ -64,6 +64,20 @@ describe('App', () => {
     ).toBeVisible();
   });
 
+  it.each([
+    ['Shipping and returns', '/shipping-returns'],
+    ['Privacy', '/privacy'],
+  ])('opens the %s page at the top from the footer', (name, path) => {
+    window.history.pushState({}, '', '/about');
+    render(<App />);
+    const link = screen.getByRole('link', { name });
+    link.scrollIntoView();
+    fireEvent.click(link);
+    expect(window.location.pathname).toBe(path);
+    expect(screen.getByRole('heading', { level: 1, name })).toBeVisible();
+    expect(window.scrollY).toBe(0);
+  });
+
   it('links to the shop from the home page', () => {
     render(<App />);
     const shopLink = screen.getByRole('link', { name: 'Visit the shop' });
@@ -104,6 +118,8 @@ describe('App', () => {
     ['/about', 'About'],
     ['/design', 'Our palette'],
     ['/order', 'Order a custom ball'],
+    ['/shipping-returns', 'Shipping and returns'],
+    ['/privacy', 'Privacy'],
   ])('renders a direct visit to %s', (path, heading) => {
     window.history.pushState({}, '', path);
     render(<App />);

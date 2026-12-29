@@ -9,6 +9,8 @@ export const siteRoutes = {
   about: { path: 'about', indexable: true },
   design: { path: 'design', indexable: false },
   order: { path: 'order', indexable: true },
+  shippingReturns: { path: 'shipping-returns', indexable: true },
+  privacy: { path: 'privacy', indexable: true },
 } as const;
 
 export type SitePage = keyof typeof siteRoutes;

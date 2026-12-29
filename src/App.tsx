@@ -15,6 +15,8 @@ import { CartProvider } from './cart/CartContext';
 import { About } from './pages/About';
 import { Design } from './pages/Design';
 import { Order } from './pages/Order';
+import { Privacy } from './pages/Privacy';
+import { ShippingReturns } from './pages/ShippingReturns';
 import { ThemeProvider } from './theme/ThemeContext';
 import type { ComponentType } from 'react';
 import { siteRoutes, type SitePage } from './siteRoutes';
@@ -28,6 +30,8 @@ const pages: Record<SitePage, ComponentType> = {
   about: About,
   design: Design,
   order: Order,
+  shippingReturns: ShippingReturns,
+  privacy: Privacy,
 };
 
 function LegacySiteRedirect() {

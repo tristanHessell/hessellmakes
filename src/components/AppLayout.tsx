@@ -1,6 +1,7 @@
 // Shared page chrome (header, nav, footer) rendered around every route via
 // React Router's <Outlet />.
-import { Link, Outlet } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import { Logo } from './Logo';
 import { CartLink } from './CartLink';
 import { NavMenu } from './NavMenu';
@@ -8,6 +9,15 @@ import { Footer } from './Footer';
 import styles from './AppLayout.module.css';
 
 export function AppLayout() {
+  const { pathname } = useLocation();
+  const navigationType = useNavigationType();
+
+  // Start each new page at the top, for example after a footer link.
+  // The browser restores the scroll position for a back or forward step.
+  useEffect(() => {
+    if (navigationType !== 'POP') window.scrollTo(0, 0);
+  }, [pathname, navigationType]);
+
   return (
     <div className={styles.page}>
       <a href="#main-content" className={styles.skipLink}>

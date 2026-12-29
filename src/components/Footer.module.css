@@ -6,6 +6,25 @@
   font-size: 0.875rem;
 }
 
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.5rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: '';
+}
+
+.links a {
+  color: inherit;
+}
+
+.links a:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
 .credit {
   font-size: 0.75rem;
 }
