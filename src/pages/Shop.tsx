@@ -1,33 +1,86 @@
-import { useRef, useState, type MouseEvent } from 'react';
-import { soccerBalls, type SoccerBallProduct } from '../data/soccerBalls';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import type { Money, ShopProduct } from '../api/types';
+import { useCart } from '../cart/CartContext';
 import { useSeo } from '../hooks/useSeo';
+import { useShopProducts } from '../hooks/useShopProducts';
 import { siteRoutes } from '../siteRoutes';
 import { ExternalLink } from '../components/ExternalLink';
+import { OrderForm } from '../components/OrderForm';
+import { formatMoney } from '../utils/formatMoney';
 import styles from './Shop.module.css';
 
+const ETSY_URL = 'https://www.etsy.com/au/shop/Hessellmakes';
+
+function priceLabel(product: ShopProduct): string {
+  const prices = product.variations
+    .map((variation) => variation.price)
+    .filter((price): price is Money => price !== null);
+  if (prices.length === 0) return 'Price on request';
+  const lowest = prices.reduce((a, b) => (b.amount < a.amount ? b : a));
+  const hasRange = prices.some((price) => price.amount !== lowest.amount);
+  return `${hasRange ? 'From ' : ''}${formatMoney(lowest)}`;
+}
+
+function isSoldOut(product: ShopProduct): boolean {
+  return product.variations.every((variation) => !variation.available);
+}
+
 export function Shop() {
-  const [selectedBall, setSelectedBall] = useState<SoccerBallProduct | null>(
-    null,
+  const loadState = useShopProducts();
+  const { items, isFull, setQuantity, clearCart } = useCart();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [selected, setSelected] = useState<ShopProduct | null>(null);
+  const [variationId, setVariationId] = useState('');
+  const [completed] = useState(
+    () => searchParams.get('checkout') === 'complete',
   );
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const customDialogRef = useRef<HTMLDialogElement>(null);
 
   useSeo({
     noindex: !siteRoutes.shop.indexable,
     title: 'Shop',
     description:
-      'Browse the pre-made leather soccer ball collection from HessellMakes, hand-stitched in Perth, Western Australia. Online ordering is coming soon.',
+      'Buy pre-made leather soccer balls from HessellMakes, hand-stitched in Perth, Western Australia.',
   });
 
-  function openBall(ball: SoccerBallProduct) {
-    setSelectedBall(ball);
+  // Square adds the parameter after a payment.
+  // Remove it, so a later page refresh does not clear a new cart.
+  const returned = searchParams.has('checkout');
+  useEffect(() => {
+    if (!returned) return;
+    if (completed) clearCart();
+    setSearchParams({}, { replace: true });
+  }, [returned, completed, clearCart, setSearchParams]);
+
+  function openProduct(product: ShopProduct) {
+    setSelected(product);
+    const firstAvailable =
+      product.variations.find((variation) => variation.available) ??
+      product.variations[0];
+    setVariationId(firstAvailable.id);
     dialogRef.current?.showModal();
   }
 
   function handleBackdropClick(event: MouseEvent<HTMLDialogElement>) {
-    if (event.target === dialogRef.current) {
-      dialogRef.current?.close();
+    if (event.target === event.currentTarget) {
+      event.currentTarget.close();
     }
   }
+
+  const selectedVariation = selected?.variations.find(
+    (variation) => variation.id === variationId,
+  );
+  const canBuy = Boolean(
+    selectedVariation?.available &&
+    selectedVariation.price &&
+    selectedVariation.ballSize,
+  );
+  const inCart =
+    items.find((item) => item.variationId === variationId)?.quantity ?? 0;
+  const stock = selectedVariation?.stock ?? null;
+  const hasAllStock = canBuy && stock !== null && inCart >= stock;
 
   return (
     <div className={styles.page}>
@@ -39,60 +92,101 @@ export function Shop() {
         </p>
       </header>
 
-      <div className={styles.availability}>
-        <strong>Online ordering is coming soon.</strong>
-        <span>Shop current stock on Etsy.</span>
-        <ExternalLink
-          href="https://www.etsy.com/au/shop/Hessellmakes"
-          label="Visit Etsy"
-        />
-      </div>
+      {completed && (
+        <p role="status" className={styles.notice}>
+          <strong>Thank you for your order.</strong> Square will email your
+          receipt. We will be in touch when your ball ships.
+        </p>
+      )}
 
-      {/* Remove hidden when the collection is ready to show. */}
-      <section aria-labelledby="collection-heading" hidden>
+      <section aria-labelledby="collection-heading">
         <div className={styles.sectionHeading}>
           <h2 id="collection-heading">The pre-made collection</h2>
           <p>
-            A preview of the collection. Prices and availability will be
-            confirmed when online ordering opens.
+            Each ball is made by hand. Secure checkout is provided by Square.
           </p>
         </div>
-        <ul className={styles.grid}>
-          {soccerBalls.map((ball) => (
-            <li key={ball.id} className={styles.product}>
-              <img
-                src={ball.imageSrc}
-                alt={ball.imageAlt}
-                width="480"
-                height="480"
-                className={styles.productImage}
-              />
-              <div className={styles.productInfo}>
-                <p className={styles.eyebrow}>Hand-stitched leather</p>
-                <h3>{ball.name}</h3>
-                <p className={styles.description}>{ball.description}</p>
-                <p className={styles.priceNote}>Price available at launch</p>
-                <button
-                  type="button"
-                  className={styles.secondaryButton}
-                  onClick={() => openBall(ball)}
-                >
-                  View {ball.name}
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
+
+        {loadState.status === 'loading' && (
+          <p role="status">Loading the collection…</p>
+        )}
+
+        {loadState.status === 'error' && (
+          <div className={styles.availability}>
+            <strong>The online shop is not available right now.</strong>
+            <span>Shop current stock on Etsy.</span>
+            <ExternalLink href={ETSY_URL} label="Visit Etsy" />
+          </div>
+        )}
+
+        {loadState.status === 'ready' && loadState.products.length === 0 && (
+          <div className={styles.availability}>
+            <strong>There are no balls in stock right now.</strong>
+            <span>Check back soon, or shop on Etsy.</span>
+            <ExternalLink href={ETSY_URL} label="Visit Etsy" />
+          </div>
+        )}
+
+        {loadState.status === 'ready' && loadState.products.length > 0 && (
+          <ul className={styles.grid}>
+            {loadState.products.map((product) => (
+              <li key={product.id} className={styles.product}>
+                {product.imageUrl && (
+                  <img
+                    src={product.imageUrl}
+                    alt={product.name}
+                    width="480"
+                    height="480"
+                    loading="lazy"
+                    className={styles.productImage}
+                  />
+                )}
+                <div className={styles.productInfo}>
+                  <p className={styles.eyebrow}>Hand-stitched leather</p>
+                  <h3>{product.name}</h3>
+                  <p className={styles.description}>{product.description}</p>
+                  <p className={styles.priceNote}>
+                    {isSoldOut(product) ? 'Sold out' : priceLabel(product)}
+                  </p>
+                  <button
+                    type="button"
+                    className={styles.secondaryButton}
+                    onClick={() => openProduct(product)}
+                  >
+                    View {product.name}
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="custom-heading" className={styles.custom}>
+        <div className={styles.sectionHeading}>
+          <h2 id="custom-heading">Custom balls</h2>
+          <p>
+            Have your own idea for a ball? Tell us about the colours, design and
+            story, and we will reply by email.
+          </p>
+        </div>
+        <button
+          type="button"
+          className={styles.secondaryButton}
+          onClick={() => customDialogRef.current?.showModal()}
+        >
+          Order a custom ball
+        </button>
       </section>
 
       <dialog
         ref={dialogRef}
         className={styles.dialog}
         aria-labelledby="shop-ball-title"
-        onClose={() => setSelectedBall(null)}
+        onClose={() => setSelected(null)}
         onClick={handleBackdropClick}
       >
-        {selectedBall && (
+        {selected && (
           <div className={styles.dialogContent}>
             <button
               type="button"
@@ -102,37 +196,96 @@ export function Shop() {
             >
               &times;
             </button>
-            <img
-              src={selectedBall.imageSrc}
-              alt={selectedBall.imageAlt}
-              width="480"
-              height="480"
-              className={styles.productImage}
-            />
+            {selected.imageUrl && (
+              <img
+                src={selected.imageUrl}
+                alt={selected.name}
+                width="480"
+                height="480"
+                className={styles.productImage}
+              />
+            )}
             <div>
               <p className={styles.eyebrow}>Hand-stitched leather</p>
-              <h2 id="shop-ball-title">{selectedBall.name}</h2>
-              <p className={styles.description}>{selectedBall.description}</p>
-              <p className={styles.priceNote}>Price available at launch</p>
+              <h2 id="shop-ball-title">{selected.name}</h2>
+              <p className={styles.description}>{selected.description}</p>
+              {selected.variations.length > 1 && (
+                <label className={styles.optionLabel}>
+                  Option
+                  <select
+                    className={styles.select}
+                    value={variationId}
+                    onChange={(event) => setVariationId(event.target.value)}
+                  >
+                    {selected.variations.map((variation) => (
+                      <option
+                        key={variation.id}
+                        value={variation.id}
+                        disabled={!variation.available}
+                      >
+                        {variation.name}
+                        {variation.available ? '' : ' (sold out)'}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <p className={styles.priceNote}>
+                {selectedVariation?.price
+                  ? formatMoney(selectedVariation.price)
+                  : 'Price on request'}
+              </p>
+              {selectedVariation?.available && selectedVariation.ballSize && (
+                <p className={styles.checkoutNotice}>
+                  Your cart shows the shipping price for your country.
+                </p>
+              )}
+              {selectedVariation?.available && !selectedVariation.ballSize && (
+                <p className={styles.checkoutNotice}>
+                  This ball is not available to buy online yet. Please contact
+                  us through the Order page.
+                </p>
+              )}
               <button
                 type="button"
                 className={styles.purchaseButton}
-                disabled
-                aria-describedby="checkout-notice"
+                disabled={!canBuy || isFull || hasAllStock}
+                onClick={() => setQuantity(variationId, inCart + 1)}
               >
-                Buy online
+                {selectedVariation?.available ? 'Add to cart' : 'Sold out'}
               </button>
-              <p id="checkout-notice" className={styles.checkoutNotice}>
-                Online ordering is not open yet. Availability for this ball has
-                not been confirmed.
+              <p role="status" className={styles.checkoutNotice}>
+                {inCart > 0 && `${inCart} in your cart. `}
+                {hasAllStock && 'There are no more of this ball in stock. '}
+                {canBuy && !hasAllStock && isFull && 'Your cart is full. '}
+                {inCart > 0 && (
+                  <Link to={`../${siteRoutes.cart.path}`}>View cart</Link>
+                )}
               </p>
-              <ExternalLink
-                href="https://www.etsy.com/au/shop/Hessellmakes"
-                label="Shop current stock on Etsy"
-              />
             </div>
           </div>
         )}
+      </dialog>
+
+      {/* The form stays mounted, so the text remains when a buyer closes the dialog. */}
+      <dialog
+        ref={customDialogRef}
+        className={styles.dialog}
+        aria-labelledby="custom-ball-title"
+        onClick={handleBackdropClick}
+      >
+        <div className={styles.formDialogContent}>
+          <button
+            type="button"
+            className={styles.closeButton}
+            aria-label="Close"
+            onClick={() => customDialogRef.current?.close()}
+          >
+            &times;
+          </button>
+          <h2 id="custom-ball-title">Order a custom ball</h2>
+          <OrderForm />
+        </div>
       </dialog>
     </div>
   );

@@ -84,7 +84,7 @@ export default async function shopCheckout(
           shipping,
           usDuty(checkout.country, order.subtotal),
           config.locationId,
-          `${origin}/shop2?checkout=complete`,
+          `${origin}/shop?checkout=complete`,
         ),
       },
     );

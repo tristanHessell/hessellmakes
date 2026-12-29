@@ -325,7 +325,7 @@ export function Cart() {
         </>
       )}
 
-      <Link to={`../${siteRoutes.shop2.path}`}>Continue shopping</Link>
+      <Link to={`../${siteRoutes.shop.path}`}>Continue shopping</Link>
     </div>
   );
 }

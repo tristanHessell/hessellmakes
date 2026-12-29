@@ -19,6 +19,7 @@ describe('sitemap', () => {
     expect(parseSitemap(createSitemap())).toEqual([
       `${siteOrigin}/`,
       `${siteOrigin}/portfolio`,
+      `${siteOrigin}/shop`,
       `${siteOrigin}/about`,
       `${siteOrigin}/order`,
       `${siteOrigin}/shipping-returns`,
@@ -32,14 +33,6 @@ describe('sitemap', () => {
       news: { path: 'news', indexable: true },
     };
     expect(parseSitemap(createSitemap(routes))).toContain(`${siteOrigin}/news`);
-  });
-
-  it('includes the shop when its indexing setting changes', () => {
-    const routes = {
-      ...siteRoutes,
-      shop: { ...siteRoutes.shop, indexable: true },
-    };
-    expect(parseSitemap(createSitemap(routes))).toContain(`${siteOrigin}/shop`);
   });
 
   it('escapes XML characters in URLs', () => {

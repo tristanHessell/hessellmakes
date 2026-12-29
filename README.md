@@ -21,12 +21,10 @@ Each other page uses a direct path, for example `/portfolio` or `/about`.
 
 ## Shop
 
-The Shop 2 page at `/shop2` sells pre-made balls through [Square](https://developer.squareup.com).
-The Shop 2 page is a test page.
-It replaces the Shop page after the Square integration passes the tests.
+The Shop page at `/shop` sells pre-made balls through [Square](https://developer.squareup.com).
 The [shop alternatives plan](docs/shop-alternatives-plan.md) compares the providers that were considered.
 The [image CDN plan](docs/image-cdn-plan.md) covers Netlify delivery and image formats for the web.
-The Shop 2 page does not sell custom balls through Square.
+The Shop page does not sell custom balls through Square.
 Its custom ball section opens a dialog with the form from the `/order` page.
 
 The Square catalogue is the source of products, prices, images, and stock.
@@ -67,15 +65,15 @@ The buyer can change the country.
 Square does not compare the delivery address with the shipping fee.
 Compare the address with the country in the shipping fee name before you post a ball.
 
-After payment, Square returns the buyer to `/shop2?checkout=complete`.
+After payment, Square returns the buyer to `/shop?checkout=complete`.
 When the API fails, the page links to the existing Etsy shop.
-The page uses noindex and stays out of the sitemap and the navigation menu.
 
 Set these environment variables in Netlify, or in a local `.env` file for `npm run dev:netlify`:
 
 - `SQUARE_ACCESS_TOKEN`: the access token of the Square application.
 - `SQUARE_LOCATION_ID`: the ID of the Square location that sells online.
 - `SQUARE_ENVIRONMENT`: `sandbox` or `production`. The default is `sandbox`.
+  The live site needs `production`, or a buyer sees test products and a test checkout.
 - `AUSPOST_API_KEY`: the key for the Australia Post PAC API.
 
 Square checkout does not hold stock while a buyer pays.
@@ -85,11 +83,12 @@ A timed hold can remove this risk, but the user chose not to build it.
 The hold needs storage for the holds, a scheduled function that deletes expired payment links, and a Square webhook.
 
 Do not commit the access token or the API key.
-Use the sandbox token and location in deploy previews.
+In Netlify, give the Production context the production values.
+Give the Deploy Previews context the sandbox values.
 
 ## Order requests
 
-The `/order` page and the custom ball dialog on `/shop2` collect custom ball enquiries.
+The `/order` page and the custom ball dialog on `/shop` collect custom ball enquiries.
 Both use the form in `src/components/OrderForm.tsx`.
 Netlify Forms receives submissions and optional image or PDF attachments.
 Configure an email notification in the Netlify site settings before publishing.
@@ -293,10 +292,8 @@ This setup needs the SPA fallback rewrite rule described in [Deploying to a CDN]
   Entries without a URL show only their details.
   The iframe follows Instagram's reported content height, so scrolling stays on the dialog.
 - `/shop` - Shop, in `src/pages/Shop.tsx`.
-  The collection preview remains hidden until it is ready.
-  Online purchasing remains unavailable until the Square integration moves from `/shop2`.
-- `/shop2` - Shop 2, in `src/pages/Shop2.tsx`.
-  This unlinked page tests the Square shop.
+  This page sells the balls from the Square catalogue.
+  The old `/shop2` URL redirects to `/shop`.
   It also has a custom ball section, which opens the order form in a dialog.
 - `/cart` - Cart, in `src/pages/Cart.tsx`.
   This page lists the balls in the cart and starts the Square checkout.
@@ -344,8 +341,8 @@ The Portfolio page also calls `useJsonLd`, in `src/hooks/useJsonLd.ts`, to add `
 - `public/og-image.webp` is the default social media preview image, a photo of the Triple Truchet Tile ball.
 - `public/robots.txt` allows every crawler, and points to the sitemap.
 - The Vite build generates `dist/sitemap.xml` from `src/siteRoutes.ts`.
-  It lists Home, Portfolio, About, Order, Shipping and returns, and Privacy at their root paths.
-  It excludes Design and the unfinished Shop, which use noindex.
+  It lists Home, Portfolio, Shop, About, Order, Shipping and returns, and Privacy at their root paths.
+  It excludes Cart and Design, which use noindex.
 
 To add a page, add its path and indexing setting to `src/siteRoutes.ts`.
 Add its component to the page map in `src/App.tsx`.

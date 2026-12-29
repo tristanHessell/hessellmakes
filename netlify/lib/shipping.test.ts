@@ -3,7 +3,7 @@ import { readBallSize } from './shipping.ts';
 import { toShopProducts, type SquareCatalogObject } from './square.ts';
 
 const LOCATION = 'LOC1';
-const REDIRECT = 'https://example.com/shop2?checkout=complete';
+const REDIRECT = 'https://example.com/shop?checkout=complete';
 
 const definition: SquareCatalogObject = {
   type: 'CUSTOM_ATTRIBUTE_DEFINITION',
