@@ -1,0 +1,12 @@
+.placeholder {
+  background-color: var(--color-surface);
+}
+
+/* A margin in per cent uses the width, so the logo is in the centre. */
+.logo {
+  display: block;
+  width: 50%;
+  height: auto;
+  margin: 25%;
+  color: var(--color-logo);
+}

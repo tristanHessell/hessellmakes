@@ -9,6 +9,7 @@ import {
   type CheckoutUnavailableResponse,
 } from '../api/types';
 import { useCart } from '../cart/CartContext';
+import { BallImage } from '../components/BallImage';
 import { useSeo } from '../hooks/useSeo';
 import { useShippingCountries } from '../hooks/useShippingCountries';
 import { useShippingQuote } from '../hooks/useShippingQuote';
@@ -146,15 +147,12 @@ export function Cart() {
           <ul className={styles.lines}>
             {lines.map(({ id, quantity, name, option, imageUrl, sale }) => (
               <li key={id} className={styles.line}>
-                {imageUrl && (
-                  <img
-                    src={imageUrl}
-                    alt=""
-                    width="80"
-                    height="80"
-                    className={styles.image}
-                  />
-                )}
+                <BallImage
+                  imageUrl={imageUrl}
+                  alt=""
+                  size={80}
+                  className={styles.image}
+                />
                 <div className={styles.details}>
                   <h2>{name}</h2>
                   {option && <p>{option}</p>}

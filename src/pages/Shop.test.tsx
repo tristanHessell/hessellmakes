@@ -85,6 +85,9 @@ describe('Shop', () => {
     ).toBeVisible();
     expect(screen.getByText('$250.00')).toBeVisible();
     expect(screen.getByText('Sold out')).toBeVisible();
+    expect(
+      screen.queryByText('The pre-made collection'),
+    ).not.toBeInTheDocument();
     expect(document.querySelector('meta[name="robots"]')).toHaveAttribute(
       'content',
       'index, follow',

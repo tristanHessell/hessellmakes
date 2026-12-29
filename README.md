@@ -55,11 +55,13 @@ Zonos also charges a small fixed fee for each parcel, and the shop pays this fee
 The shop owner needs a Zonos Verified Account to pay the duty before Australia Post accepts a parcel.
 
 The API gives retail prices, without a business discount.
-The box size and the packed weight of each ball are in `netlify/lib/auspost.ts`.
+The box size and the packed weight of each ball size are in `netlify/lib/auspost.ts`.
+The Square API does not give the shipping weight field of an item, so the shop cannot use that field.
 A domestic box with a cubic weight of more than 5 kg needs a code change, because its price changes with the distance.
 
 Set the `Ball Size` custom attribute of each ball to `Mini` or `Full Size` in Square.
 The shop shows a ball without a valid size, but a buyer cannot purchase it.
+The shop shows the HessellMakes logo for a ball without a photo.
 The server asks Square to preselect the country of the buyer.
 The buyer can change the country.
 Square does not compare the delivery address with the shipping fee.
