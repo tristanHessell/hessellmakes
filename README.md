@@ -60,7 +60,6 @@ The Square API does not give the shipping weight field of an item, so the shop c
 A domestic box with a cubic weight of more than 5 kg needs a code change, because its price changes with the distance.
 
 Set the `Ball Size` custom attribute of each ball to `Size 1` or `Size 5` in Square.
-The shop also accepts the old names, `Mini` and `Full Size`, until each ball in Square has a new name.
 To sell another size, add it to `BALL_SIZES` in `src/api/types.ts`, and then correct each type error.
 Also add its Square name in `netlify/lib/shipping.ts`.
 The shop shows a ball without a valid size, but a buyer cannot purchase it.

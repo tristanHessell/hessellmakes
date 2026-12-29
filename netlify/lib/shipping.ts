@@ -13,14 +13,10 @@ function normalise(text: string | undefined): string {
 }
 
 function toBallSize(text: string | undefined): BallSize | null {
-  // Square can still hold the old names, "Mini" and "Full Size".
-  // Remove these 2 cases when each ball in Square has a new name.
   switch (normalise(text)) {
     case 'size-1':
-    case 'mini':
       return 'size1';
     case 'size-5':
-    case 'full-size':
       return 'size5';
     default:
       return null;
