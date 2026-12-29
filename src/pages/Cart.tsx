@@ -4,11 +4,12 @@ import { ApiError, createCheckout } from '../api/client';
 import {
   AUSTRALIA,
   MAX_ORDER_QUANTITY,
-  type BallCounts,
+  type BallWeights,
   type CheckoutItem,
   type CheckoutUnavailableResponse,
 } from '../api/types';
 import { useCart } from '../cart/CartContext';
+import { BallImage } from '../components/BallImage';
 import { useSeo } from '../hooks/useSeo';
 import { useShippingCountries } from '../hooks/useShippingCountries';
 import { useShippingQuote } from '../hooks/useShippingQuote';
@@ -59,7 +60,7 @@ export function Cart() {
     );
     const variation = product?.variations.find((item) => item.id === id);
     const price = variation?.price;
-    const ballSize = variation?.ballSize;
+    const ball = variation?.ball;
     const limit = variation?.available
       ? (unavailable.find(({ variationId }) => variationId === id)?.quantity ??
         variation.stock ??
@@ -72,18 +73,19 @@ export function Cart() {
       option:
         product && product.variations.length > 1 ? variation?.name : undefined,
       imageUrl: product?.imageUrl,
-      sale: price && ballSize && limit > 0 ? { price, ballSize, limit } : null,
+      sale: price && ball && limit > 0 ? { price, ball, limit } : null,
     };
   });
   const canCheckout =
     lines.length > 0 &&
     lines.every(({ sale, quantity }) => sale && quantity <= sale.limit);
   let subtotal = 0;
-  const balls: BallCounts = { mini: 0, fullSize: 0 };
+  const balls: BallWeights = { mini: [], fullSize: [] };
   for (const { sale, quantity } of lines) {
     if (!sale || !canCheckout) continue;
     subtotal += sale.price.amount * quantity;
-    balls[sale.ballSize] += quantity;
+    const { size, grams } = sale.ball;
+    balls[size].push(...Array<number>(quantity).fill(grams));
   }
   const { quote, retry } = useShippingQuote(country, balls);
   const currency = 'AUD';
@@ -146,15 +148,12 @@ export function Cart() {
           <ul className={styles.lines}>
             {lines.map(({ id, quantity, name, option, imageUrl, sale }) => (
               <li key={id} className={styles.line}>
-                {imageUrl && (
-                  <img
-                    src={imageUrl}
-                    alt=""
-                    width="80"
-                    height="80"
-                    className={styles.image}
-                  />
-                )}
+                <BallImage
+                  imageUrl={imageUrl}
+                  alt=""
+                  size={80}
+                  className={styles.image}
+                />
                 <div className={styles.details}>
                   <h2>{name}</h2>
                   {option && <p>{option}</p>}

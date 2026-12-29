@@ -5,6 +5,7 @@ import { useCart } from '../cart/CartContext';
 import { useSeo } from '../hooks/useSeo';
 import { useShopProducts } from '../hooks/useShopProducts';
 import { siteRoutes } from '../siteRoutes';
+import { BallImage } from '../components/BallImage';
 import { ExternalLink } from '../components/ExternalLink';
 import { OrderForm } from '../components/OrderForm';
 import { formatMoney } from '../utils/formatMoney';
@@ -75,7 +76,7 @@ export function Shop() {
   const canBuy = Boolean(
     selectedVariation?.available &&
     selectedVariation.price &&
-    selectedVariation.ballSize,
+    selectedVariation.ball,
   );
   const inCart =
     items.find((item) => item.variationId === variationId)?.quantity ?? 0;
@@ -99,14 +100,7 @@ export function Shop() {
         </p>
       )}
 
-      <section aria-labelledby="collection-heading">
-        <div className={styles.sectionHeading}>
-          <h2 id="collection-heading">The pre-made collection</h2>
-          <p>
-            Each ball is made by hand. Secure checkout is provided by Square.
-          </p>
-        </div>
-
+      <section aria-label="Pre-made balls">
         {loadState.status === 'loading' && (
           <p role="status">Loading the collection…</p>
         )}
@@ -131,19 +125,15 @@ export function Shop() {
           <ul className={styles.grid}>
             {loadState.products.map((product) => (
               <li key={product.id} className={styles.product}>
-                {product.imageUrl && (
-                  <img
-                    src={product.imageUrl}
-                    alt={product.name}
-                    width="480"
-                    height="480"
-                    loading="lazy"
-                    className={styles.productImage}
-                  />
-                )}
+                <BallImage
+                  imageUrl={product.imageUrl}
+                  alt={product.name}
+                  size={480}
+                  className={styles.productImage}
+                />
                 <div className={styles.productInfo}>
                   <p className={styles.eyebrow}>Hand-stitched leather</p>
-                  <h3>{product.name}</h3>
+                  <h2>{product.name}</h2>
                   <p className={styles.description}>{product.description}</p>
                   <p className={styles.priceNote}>
                     {isSoldOut(product) ? 'Sold out' : priceLabel(product)}
@@ -196,15 +186,12 @@ export function Shop() {
             >
               &times;
             </button>
-            {selected.imageUrl && (
-              <img
-                src={selected.imageUrl}
-                alt={selected.name}
-                width="480"
-                height="480"
-                className={styles.productImage}
-              />
-            )}
+            <BallImage
+              imageUrl={selected.imageUrl}
+              alt={selected.name}
+              size={480}
+              className={styles.productImage}
+            />
             <div>
               <p className={styles.eyebrow}>Hand-stitched leather</p>
               <h2 id="shop-ball-title">{selected.name}</h2>
@@ -235,12 +222,12 @@ export function Shop() {
                   ? formatMoney(selectedVariation.price)
                   : 'Price on request'}
               </p>
-              {selectedVariation?.available && selectedVariation.ballSize && (
+              {selectedVariation?.available && selectedVariation.ball && (
                 <p className={styles.checkoutNotice}>
                   Your cart shows the shipping price for your country.
                 </p>
               )}
-              {selectedVariation?.available && !selectedVariation.ballSize && (
+              {selectedVariation?.available && !selectedVariation.ball && (
                 <p className={styles.checkoutNotice}>
                   This ball is not available to buy online yet. Please contact
                   us through the Order page.

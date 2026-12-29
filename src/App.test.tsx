@@ -86,7 +86,7 @@ describe('App', () => {
     expect(window.location.pathname).toBe('/shop');
     expect(screen.getByRole('heading', { name: 'Shop' })).toBeVisible();
     expect(
-      screen.getByRole('heading', { name: 'The pre-made collection' }),
+      screen.getByRole('region', { name: 'Pre-made balls' }),
     ).toBeVisible();
   });
 

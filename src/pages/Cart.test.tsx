@@ -25,7 +25,7 @@ function product(
         price: { amount: price, currency: 'AUD' },
         stock,
         available: true,
-        ballSize,
+        ball: { size: ballSize, grams: ballSize === 'mini' ? 500 : 1000 },
       },
     ],
   };
@@ -47,8 +47,14 @@ function quote(url: string): Response {
   const query = new URL(url, window.location.origin).searchParams;
   const [mini, fullSize] =
     query.get('country') === 'AU' ? [1000, 1500] : [2000, 2500];
+  // The query has a list of weights for each size.
+  const count = (size: string, grams: string) =>
+    query
+      .get(size)!
+      .split(',')
+      .filter((weight) => weight === grams).length;
   const amount =
-    Number(query.get('mini')) * mini + Number(query.get('fullSize')) * fullSize;
+    count('mini', '500') * mini + count('fullSize', '1000') * fullSize;
   return Response.json({ shipping: { amount, currency: 'AUD' } });
 }
 

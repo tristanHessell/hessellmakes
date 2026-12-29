@@ -1,5 +1,5 @@
 import type {
-  BallCounts,
+  BallWeights,
   CheckoutRequest,
   CheckoutResponse,
   HealthResponse,
@@ -62,13 +62,13 @@ export function getShippingCountries(
 
 export function getShippingQuote(
   country: string,
-  { mini, fullSize }: BallCounts,
+  { mini, fullSize }: BallWeights,
   signal?: AbortSignal,
 ): Promise<ShippingQuoteResponse> {
   const query = new URLSearchParams({
     country,
-    mini: String(mini),
-    fullSize: String(fullSize),
+    mini: mini.join(','),
+    fullSize: fullSize.join(','),
   });
   return apiRequest<ShippingQuoteResponse>(`/shop/shipping?${query}`, {
     signal,

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getShippingQuote } from '../api/client';
-import type { BallCounts, Money } from '../api/types';
+import type { BallWeights, Money } from '../api/types';
 
 export type ShippingQuote =
   | { status: 'loading' }
@@ -13,14 +13,17 @@ export type ShippingQuote =
 // Do not send a request when the order has no balls.
 export function useShippingQuote(
   country: string,
-  { mini, fullSize }: BallCounts,
+  balls: BallWeights,
 ): { quote: ShippingQuote; retry: () => void } {
   const [attempt, setAttempt] = useState(0);
-  const key = `${country}/${mini}/${fullSize}/${attempt}`;
+  // Each render creates new lists, so compare the text of the lists.
+  const ballsText = JSON.stringify(balls);
+  const key = `${country}/${ballsText}/${attempt}`;
   const [result, setResult] = useState<{ key: string; quote: ShippingQuote }>();
 
   useEffect(() => {
-    if (mini + fullSize === 0) return;
+    const { mini, fullSize } = JSON.parse(ballsText) as BallWeights;
+    if (mini.length + fullSize.length === 0) return;
     const controller = new AbortController();
     getShippingQuote(country, { mini, fullSize }, controller.signal)
       .then(({ shipping }) =>
@@ -37,7 +40,7 @@ export function useShippingQuote(
         }
       });
     return () => controller.abort();
-  }, [key, country, mini, fullSize]);
+  }, [key, country, ballsText]);
 
   return {
     // An old result is not correct for the new order, so do not show it.

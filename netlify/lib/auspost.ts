@@ -1,7 +1,7 @@
 import {
   AUSTRALIA,
-  type BallCounts,
   type BallSize,
+  type BallWeights,
   type Money,
   type ShippingCountry,
 } from '../../src/api/types.ts';
@@ -13,6 +13,7 @@ const ORIGIN_POSTCODE = '6000';
 
 // Australia Post charges one price to all of Australia for a small parcel.
 // Each box in DOMESTIC_BOXES is small: its cubic weight is 5 kg or less.
+// MAX_DOMESTIC_GRAMS keeps the actual weight of each box below the same limit.
 // The cubic weight in kg is the volume in cubic metres multiplied by 250.
 // Thus any destination postcode gives the correct price.
 // For a larger box, the price changes with the distance.
@@ -20,11 +21,7 @@ const ORIGIN_POSTCODE = '6000';
 const DESTINATION_POSTCODE = '2000';
 
 // The space for one ball is a cube with this side in cm.
-// The weight includes the box and the packaging.
-const BOXES: Record<BallSize, { side: number; grams: number }> = {
-  mini: { side: 15, grams: 500 },
-  fullSize: { side: 25, grams: 1000 },
-};
+const SIDES: Record<BallSize, number> = { mini: 15, fullSize: 25 };
 
 // The box dimensions in cm for each order in Australia.
 // The position in the list is the number of balls in the box, minus 1.
@@ -39,13 +36,15 @@ const DOMESTIC_BOXES: Record<BallSize, [number, number, number][]> = {
   ],
   fullSize: [[25, 25, 25]],
 };
+const MAX_DOMESTIC_GRAMS = 5000;
 
 // An international parcel can be 105 cm long, with a girth of 140 cm.
 // The API does not check these limits, because it does not ask for the size.
 // The balls go in layers along the length of the parcel.
 // A layer is 1 full size ball, or 4 mini balls in a 30 cm square.
-// The widest layer has a girth of 120 cm, and 10 balls weigh less than 20 kg.
+// The widest layer has a girth of 120 cm.
 const MAX_LENGTH = 105;
+const MAX_INTERNATIONAL_GRAMS = 20000;
 const MINIS_IN_LAYER = 4;
 
 const DOMESTIC_SERVICES = ['AUS_PARCEL_REGULAR'];
@@ -123,27 +122,57 @@ async function priceParcel(
   return null;
 }
 
+// Put balls into groups, with the heaviest balls first.
+// Each group has a maximum number of balls and a maximum total weight.
+// The same balls always give the same groups, in any order.
+function groupBalls(
+  weights: number[],
+  maxCount: number,
+  maxGrams: number,
+): { count: number; grams: number }[] {
+  const groups: { count: number; grams: number }[] = [];
+  for (const grams of weights.toSorted((a, b) => b - a)) {
+    const group = groups.find(
+      (item) => item.count < maxCount && item.grams + grams <= maxGrams,
+    );
+    if (group) {
+      group.count += 1;
+      group.grams += grams;
+    } else {
+      groups.push({ count: 1, grams });
+    }
+  }
+  return groups;
+}
+
 // Put the balls of an order into parcels, and return the parcel weights.
 // Put the full size balls in first, and then fill the space with mini balls.
-export function packParcels({ mini, fullSize }: BallCounts): number[] {
-  const parcels: number[] = [];
-  let minisLeft = mini;
-  let fullSizeLeft = fullSize;
-  while (minisLeft + fullSizeLeft > 0) {
-    const fullSizeCount = Math.min(
-      fullSizeLeft,
-      Math.floor(MAX_LENGTH / BOXES.fullSize.side),
+export function packParcels({ mini, fullSize }: BallWeights): number[] {
+  const parcels = groupBalls(
+    fullSize,
+    Math.floor(MAX_LENGTH / SIDES.fullSize),
+    MAX_INTERNATIONAL_GRAMS,
+  ).map(({ count, grams }) => ({
+    grams,
+    space: miniSpace(MAX_LENGTH - count * SIDES.fullSize),
+  }));
+  for (const grams of mini.toSorted((a, b) => b - a)) {
+    let parcel = parcels.find(
+      (item) => item.space > 0 && item.grams + grams <= MAX_INTERNATIONAL_GRAMS,
     );
-    const space = MAX_LENGTH - fullSizeCount * BOXES.fullSize.side;
-    const layers = Math.floor(space / BOXES.mini.side);
-    const miniCount = Math.min(minisLeft, layers * MINIS_IN_LAYER);
-    parcels.push(
-      fullSizeCount * BOXES.fullSize.grams + miniCount * BOXES.mini.grams,
-    );
-    fullSizeLeft -= fullSizeCount;
-    minisLeft -= miniCount;
+    if (!parcel) {
+      parcel = { grams: 0, space: miniSpace(MAX_LENGTH) };
+      parcels.push(parcel);
+    }
+    parcel.grams += grams;
+    parcel.space -= 1;
   }
-  return parcels;
+  return parcels.map(({ grams }) => grams);
+}
+
+// Return the number of mini balls that fit in this length of a parcel.
+function miniSpace(length: number): number {
+  return Math.floor(length / SIDES.mini) * MINIS_IN_LAYER;
 }
 
 // Get the shipping price of an order from Australia Post.
@@ -151,24 +180,20 @@ export function packParcels({ mini, fullSize }: BallCounts): number[] {
 export async function quoteShipping(
   apiKey: string,
   country: string,
-  balls: BallCounts,
+  balls: BallWeights,
 ): Promise<Money | null> {
   // List each different parcel once, with the number of these parcels.
   const parcels = new Map<string, number>();
-  const add = (path: string, count: number) =>
-    parcels.set(path, (parcels.get(path) ?? 0) + count);
+  const add = (path: string) => parcels.set(path, (parcels.get(path) ?? 0) + 1);
 
   if (country === AUSTRALIA) {
     for (const size of ['mini', 'fullSize'] as const) {
       const boxes = DOMESTIC_BOXES[size];
-      // Fill the largest box first, and put the other balls in one more box.
-      const full = Math.floor(balls[size] / boxes.length);
-      const rest = balls[size] % boxes.length;
-      for (const [count, boxCount] of [
-        [boxes.length, full],
-        [rest, 1],
-      ]) {
-        if (count === 0 || boxCount === 0) continue;
+      for (const { count, grams } of groupBalls(
+        balls[size],
+        boxes.length,
+        MAX_DOMESTIC_GRAMS,
+      )) {
         const [length, width, height] = boxes[count - 1];
         const query = new URLSearchParams({
           from_postcode: ORIGIN_POSTCODE,
@@ -176,9 +201,9 @@ export async function quoteShipping(
           length: String(length),
           width: String(width),
           height: String(height),
-          weight: String((count * BOXES[size].grams) / 1000),
+          weight: String(grams / 1000),
         });
-        add(`/parcel/domestic/service.json?${query}`, boxCount);
+        add(`/parcel/domestic/service.json?${query}`);
       }
     }
   } else {
@@ -188,7 +213,7 @@ export async function quoteShipping(
         country_code: country,
         weight: String(grams / 1000),
       });
-      add(`/parcel/international/service.json?${query}`, 1);
+      add(`/parcel/international/service.json?${query}`);
     }
   }
 

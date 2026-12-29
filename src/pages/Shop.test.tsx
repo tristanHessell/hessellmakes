@@ -19,7 +19,7 @@ const products: ShopProduct[] = [
         price: { amount: 25000, currency: 'AUD' },
         stock: 2,
         available: true,
-        ballSize: 'fullSize',
+        ball: { size: 'fullSize', grams: 1000 },
       },
     ],
   },
@@ -35,7 +35,7 @@ const products: ShopProduct[] = [
         price: { amount: 30000, currency: 'AUD' },
         stock: 0,
         available: false,
-        ballSize: null,
+        ball: null,
       },
     ],
   },
@@ -85,6 +85,9 @@ describe('Shop', () => {
     ).toBeVisible();
     expect(screen.getByText('$250.00')).toBeVisible();
     expect(screen.getByText('Sold out')).toBeVisible();
+    expect(
+      screen.queryByText('The pre-made collection'),
+    ).not.toBeInTheDocument();
     expect(document.querySelector('meta[name="robots"]')).toHaveAttribute(
       'content',
       'index, follow',
@@ -163,12 +166,12 @@ describe('Shop', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('disables the purchase of a ball without a size', async () => {
+  it('disables the purchase of a ball without a size or a weight', async () => {
     const [ball] = products;
     mockFetch(() =>
       Response.json({
         products: [
-          { ...ball, variations: [{ ...ball.variations[0], ballSize: null }] },
+          { ...ball, variations: [{ ...ball.variations[0], ball: null }] },
         ],
       }),
     );
