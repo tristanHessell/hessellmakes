@@ -110,7 +110,7 @@ describe('Shop', () => {
     mockShop();
     const { container } = renderShop();
     fireEvent.click(
-      await screen.findByRole('button', { name: 'View Triple Truchet Tile' }),
+      await screen.findByRole('button', { name: 'Triple Truchet Tile' }),
     );
     const dialog = screen.getByRole('dialog', { name: 'Triple Truchet Tile' });
     expect(
@@ -140,6 +140,26 @@ describe('Shop', () => {
     ).toBeDisabled();
   });
 
+  it('opens the dialog from a click on any part of the item', async () => {
+    mockShop();
+    renderShop();
+    const button = await screen.findByRole('button', {
+      name: 'Triple Truchet Tile',
+    });
+    const item = button.closest('li')!;
+    item.scrollIntoView({ block: 'center' });
+    const box = item.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    const imagePoint = document.elementFromPoint(x, box.top + 20);
+    const pricePoint = document.elementFromPoint(x, box.bottom - 20);
+    expect(imagePoint).toBe(button);
+    expect(pricePoint).toBe(button);
+    fireEvent.click(imagePoint!);
+    expect(
+      screen.getByRole('dialog', { name: 'Triple Truchet Tile' }),
+    ).toBeVisible();
+  });
+
   it('clears the cart once after a payment', async () => {
     window.localStorage.setItem(
       'hessellmakes-cart',
@@ -157,7 +177,7 @@ describe('Shop', () => {
   it('disables the purchase of a sold-out ball', async () => {
     mockShop();
     renderShop();
-    fireEvent.click(await screen.findByRole('button', { name: 'View SK100' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'SK100' }));
     const dialog = screen.getByRole('dialog', { name: 'SK100' });
     expect(
       within(dialog).getByRole('button', { name: 'Sold out' }),
@@ -177,7 +197,7 @@ describe('Shop', () => {
     );
     const { container } = renderShop();
     fireEvent.click(
-      await screen.findByRole('button', { name: 'View Triple Truchet Tile' }),
+      await screen.findByRole('button', { name: 'Triple Truchet Tile' }),
     );
     expect(screen.getByRole('button', { name: 'Add to cart' })).toBeDisabled();
     expect(screen.getByText(/not available to buy online yet/)).toBeVisible();
@@ -190,7 +210,7 @@ describe('Shop', () => {
     await screen.findByRole('heading', { name: 'SK100' });
     await expectNoA11yViolations(container);
     fireEvent.click(
-      screen.getByRole('button', { name: 'View Triple Truchet Tile' }),
+      screen.getByRole('button', { name: 'Triple Truchet Tile' }),
     );
     await expectNoA11yViolations(container);
   });
