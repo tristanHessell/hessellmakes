@@ -155,24 +155,27 @@ export function Shop() {
               <li key={product.id} className={styles.product}>
                 <BallImage
                   imageUrl={product.imageUrl}
-                  alt={product.name}
+                  alt=""
                   size={480}
                   className={styles.productImage}
                 />
                 <div className={styles.productInfo}>
                   <p className={styles.eyebrow}>Hand-stitched leather</p>
-                  <h2>{product.name}</h2>
+                  <h2>
+                    {/* The CSS extends the click area of this button to the full item. */}
+                    <button
+                      type="button"
+                      className={styles.productButton}
+                      aria-haspopup="dialog"
+                      onClick={() => openProduct(product)}
+                    >
+                      {product.name}
+                    </button>
+                  </h2>
                   <p className={styles.description}>{product.description}</p>
                   <p className={styles.priceNote}>
                     {isSoldOut(product) ? 'Sold out' : priceLabel(product)}
                   </p>
-                  <button
-                    type="button"
-                    className={styles.secondaryButton}
-                    onClick={() => openProduct(product)}
-                  >
-                    View {product.name}
-                  </button>
                 </div>
               </li>
             ))}

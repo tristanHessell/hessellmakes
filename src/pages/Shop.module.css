@@ -85,6 +85,7 @@
 }
 
 .product {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -110,6 +111,26 @@
   margin: 0.5rem 0;
   color: var(--color-heading);
   font-size: 1.25rem;
+}
+
+.productButton {
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+
+/* This layer covers the full item, so a click on any part opens the dialog.
+   Do not set a position on the button, because the layer must fill the item. */
+.productButton::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+  content: '';
 }
 
 .description {
@@ -258,7 +279,21 @@
   outline-offset: 3px;
 }
 
+/* Show the focus outline around the full item, not only around the name. */
+.page .productButton:focus-visible {
+  outline: none;
+}
+
+.productButton:focus-visible::after {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
 @media (hover: hover) {
+  .product:hover .productButton {
+    text-decoration: underline;
+  }
+
   .secondaryButton:hover,
   .closeButton:hover {
     background-color: var(--color-surface-strong);
