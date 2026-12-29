@@ -1,12 +1,12 @@
 import {
   MAX_ORDER_QUANTITY,
-  type BallWeights,
+  type BallCounts,
   type CheckoutItem,
   type CheckoutRequest,
   type Money,
 } from '../../src/api/types.ts';
 import { isCountryCode } from './auspost.ts';
-import { readBall } from './shipping.ts';
+import { readBallSize } from './shipping.ts';
 import {
   sellableItems,
   sellableVariations,
@@ -56,14 +56,14 @@ export function parseCheckoutRequest(body: unknown): CheckoutRequest | null {
   return { items: validItems, country };
 }
 
-// List the weights of the balls in an order, and add their prices.
+// Count the balls of each size in an order, and add their prices.
 // Return the available quantities when the shop cannot supply each item.
 export function checkOrder(
   items: CheckoutItem[],
   catalog: SquareCatalogObject[],
   stock: Map<string, number>,
   locationId: string,
-): { balls: BallWeights; subtotal: Money } | { unavailable: CheckoutItem[] } {
+): { balls: BallCounts; subtotal: Money } | { unavailable: CheckoutItem[] } {
   const forSale = new Map(
     sellableItems(catalog, locationId).flatMap((item) =>
       sellableVariations(item, locationId).map((variation) => [
@@ -73,15 +73,15 @@ export function checkOrder(
     ),
   );
   const unavailable: CheckoutItem[] = [];
-  const balls: BallWeights = { mini: [], fullSize: [] };
+  const balls: BallCounts = { mini: 0, fullSize: 0 };
   const subtotal: Money = { amount: 0, currency: 'AUD' };
   for (const { variationId, quantity } of items) {
     const match = forSale.get(variationId);
-    const ball = match && readBall(match.item, match.variation, catalog);
+    const size = match && readBallSize(match.item, match.variation, catalog);
     const price =
       match && settingsAtLocation(match.variation, locationId).price;
     const level = match && stockAtLocation(match.variation, stock, locationId);
-    if (!ball || !price || !level || level.soldOut) {
+    if (!size || !price || !level || level.soldOut) {
       unavailable.push({ variationId, quantity: 0 });
       continue;
     }
@@ -89,7 +89,7 @@ export function checkOrder(
       unavailable.push({ variationId, quantity: level.count });
       continue;
     }
-    balls[ball.size].push(...Array<number>(quantity).fill(ball.grams));
+    balls[size] += quantity;
     subtotal.amount += price.amount * quantity;
   }
   return unavailable.length > 0 ? { unavailable } : { balls, subtotal };

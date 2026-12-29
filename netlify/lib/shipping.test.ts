@@ -1,5 +1,5 @@
 import { checkOrder, paymentLink } from './checkout.ts';
-import { readBall } from './shipping.ts';
+import { readBallSize } from './shipping.ts';
 import { toShopProducts, type SquareCatalogObject } from './square.ts';
 
 const LOCATION = 'LOC1';
@@ -20,10 +20,6 @@ const definition: SquareCatalogObject = {
 };
 
 type Attributes = SquareCatalogObject['custom_attribute_values'];
-
-function weight(grams: string): Attributes {
-  return { weight: { name: 'Weight (g)', number_value: grams } };
-}
 
 function selection(uid: string): Attributes {
   return {
@@ -58,7 +54,7 @@ function ball(
   return { item, variation };
 }
 
-describe('readBall', () => {
+describe('readBallSize', () => {
   it.each([
     ['a selection on the item', selection('UID-MINI'), undefined, 'mini'],
     ['a selection on the item', selection('UID-FULL'), undefined, 'fullSize'],
@@ -69,43 +65,14 @@ describe('readBall', () => {
     ['unknown text', text('Medium'), undefined, null],
     ['no attribute', undefined, undefined, null],
   ])('reads %s', (_, itemAttributes, variationAttributes, expected) => {
-    const { item, variation } = ball(
-      { ...weight('980'), ...itemAttributes },
-      variationAttributes,
-    );
-    expect(readBall(item, variation, [item, definition])).toEqual(
-      expected && { size: expected, grams: 980 },
-    );
-  });
-
-  it.each([
-    ['a number', weight('450'), undefined, 450],
-    ['a decimal number', weight('450.2'), undefined, 451],
-    ['text', { w: { name: 'weight (G)', string_value: ' 450 ' } }, {}, 450],
-    ['the variation first', weight('450'), weight('600'), 600],
-    ['no weight', undefined, undefined, null],
-    ['an empty weight', weight(''), undefined, null],
-    ['a weight in kg', weight('1'), undefined, null],
-    ['a weight above 5 kg', weight('5001'), undefined, null],
-    ['text that is not a number', weight('450 g'), undefined, null],
-  ])('reads the weight from %s', (_, itemWeight, variationWeight, grams) => {
-    const { item, variation } = ball(
-      { ...text('Mini'), ...itemWeight },
-      variationWeight,
-    );
-    expect(readBall(item, variation, [item])).toEqual(
-      grams && { size: 'mini', grams },
-    );
+    const { item, variation } = ball(itemAttributes, variationAttributes);
+    expect(readBallSize(item, variation, [item, definition])).toBe(expected);
   });
 });
 
 describe('checkOrder', () => {
-  function tracked(
-    id: string,
-    uid: string,
-    grams = '1000',
-  ): SquareCatalogObject {
-    const { item, variation } = ball({ ...selection(uid), ...weight(grams) });
+  function tracked(id: string, uid: string): SquareCatalogObject {
+    const { item, variation } = ball(selection(uid));
     item.id = id;
     variation.id = `${id}-V`;
     variation.item_variation_data!.track_inventory = true;
@@ -113,17 +80,15 @@ describe('checkOrder', () => {
   }
 
   const catalog = [
-    tracked('MINI', 'UID-MINI', '450'),
+    tracked('MINI', 'UID-MINI'),
     tracked('FULL', 'UID-FULL'),
     tracked('NONE', 'UID-OTHER'),
-    tracked('LIGHT', 'UID-MINI', ''),
     definition,
   ];
   const stock = new Map([
     ['MINI-V', 2],
     ['FULL-V', 1],
     ['NONE-V', 1],
-    ['LIGHT-V', 1],
   ]);
 
   function check(items: [string, number][], counts = stock) {
@@ -135,14 +100,14 @@ describe('checkOrder', () => {
     );
   }
 
-  it('lists the weights of the balls of each size', () => {
+  it('counts the balls of each size', () => {
     expect(
       check([
         ['MINI-V', 2],
         ['FULL-V', 1],
       ]),
     ).toEqual({
-      balls: { mini: [450, 450], fullSize: [1000] },
+      balls: { mini: 2, fullSize: 1 },
       subtotal: { amount: 75000, currency: 'AUD' },
     });
   });
@@ -153,14 +118,12 @@ describe('checkOrder', () => {
         ['MINI-V', 1],
         ['FULL-V', 2],
         ['NONE-V', 1],
-        ['LIGHT-V', 1],
         ['OTHER', 1],
       ]),
     ).toEqual({
       unavailable: [
         { variationId: 'FULL-V', quantity: 1 },
         { variationId: 'NONE-V', quantity: 0 },
-        { variationId: 'LIGHT-V', quantity: 0 },
         { variationId: 'OTHER', quantity: 0 },
       ],
     });
@@ -225,11 +188,8 @@ describe('paymentLink', () => {
   });
 });
 
-it('adds the size and the weight to a shop product', () => {
-  const { item } = ball({ ...selection('UID-FULL'), ...weight('980') });
+it('adds the ball size to a shop product', () => {
+  const { item } = ball(selection('UID-FULL'));
   const [product] = toShopProducts([item, definition], new Map(), LOCATION);
-  expect(product.variations[0].ball).toEqual({
-    size: 'fullSize',
-    grams: 980,
-  });
+  expect(product.variations[0].ballSize).toBe('fullSize');
 });

@@ -85,7 +85,7 @@ describe('toShopProducts', () => {
             price: { amount: 25000, currency: 'AUD' },
             stock: 2,
             available: true,
-            ball: null,
+            ballSize: null,
           },
         ],
       },

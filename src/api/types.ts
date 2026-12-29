@@ -13,14 +13,8 @@ export interface Money {
 
 export type BallSize = 'mini' | 'fullSize';
 
-export interface Ball {
-  size: BallSize;
-  // The weight in grams, with the box and the packaging.
-  grams: number;
-}
-
-// The weight in grams of each ball in an order, in a list for each size.
-export type BallWeights = Record<BallSize, number[]>;
+// The number of balls of each size in an order.
+export type BallCounts = Record<BallSize, number>;
 
 // The country code that Australia Post and Square use for Australia.
 export const AUSTRALIA = 'AU';
@@ -47,9 +41,9 @@ export interface ShopVariation {
   // The value is null when Square does not track stock for the variation.
   stock: number | null;
   available: boolean;
-  // The value is null when Square has no valid size or weight for the ball.
-  // The shop does not sell a ball without these values.
-  ball: Ball | null;
+  // The value is null when Square has no valid ball size for the variation.
+  // The shop does not sell a variation without a size.
+  ballSize: BallSize | null;
 }
 
 export interface ShopProduct {

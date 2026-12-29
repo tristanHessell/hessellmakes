@@ -57,7 +57,7 @@ export default async function shopCheckout(
     const order = checkOrder(checkout.items, catalog, stock, config.locationId);
     if ('unavailable' in order) {
       console.error(
-        `These variations are not for sale, do not have enough stock, or have no valid Ball Size or Weight (g): ${order.unavailable.map(({ variationId }) => variationId).join(', ')}`,
+        `These variations are not for sale, do not have enough stock, or have no valid Ball Size: ${order.unavailable.map(({ variationId }) => variationId).join(', ')}`,
       );
       const response: CheckoutUnavailableResponse = {
         error: 'Some items are not available online.',

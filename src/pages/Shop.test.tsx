@@ -19,7 +19,7 @@ const products: ShopProduct[] = [
         price: { amount: 25000, currency: 'AUD' },
         stock: 2,
         available: true,
-        ball: { size: 'fullSize', grams: 1000 },
+        ballSize: 'fullSize',
       },
     ],
   },
@@ -35,7 +35,7 @@ const products: ShopProduct[] = [
         price: { amount: 30000, currency: 'AUD' },
         stock: 0,
         available: false,
-        ball: null,
+        ballSize: null,
       },
     ],
   },
@@ -166,12 +166,12 @@ describe('Shop', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('disables the purchase of a ball without a size or a weight', async () => {
+  it('disables the purchase of a ball without a size', async () => {
     const [ball] = products;
     mockFetch(() =>
       Response.json({
         products: [
-          { ...ball, variations: [{ ...ball.variations[0], ball: null }] },
+          { ...ball, variations: [{ ...ball.variations[0], ballSize: null }] },
         ],
       }),
     );

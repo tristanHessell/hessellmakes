@@ -76,7 +76,7 @@ export function Shop() {
   const canBuy = Boolean(
     selectedVariation?.available &&
     selectedVariation.price &&
-    selectedVariation.ball,
+    selectedVariation.ballSize,
   );
   const inCart =
     items.find((item) => item.variationId === variationId)?.quantity ?? 0;
@@ -222,12 +222,12 @@ export function Shop() {
                   ? formatMoney(selectedVariation.price)
                   : 'Price on request'}
               </p>
-              {selectedVariation?.available && selectedVariation.ball && (
+              {selectedVariation?.available && selectedVariation.ballSize && (
                 <p className={styles.checkoutNotice}>
                   Your cart shows the shipping price for your country.
                 </p>
               )}
-              {selectedVariation?.available && !selectedVariation.ball && (
+              {selectedVariation?.available && !selectedVariation.ballSize && (
                 <p className={styles.checkoutNotice}>
                   This ball is not available to buy online yet. Please contact
                   us through the Order page.

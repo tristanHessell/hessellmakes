@@ -4,7 +4,7 @@ import { ApiError, createCheckout } from '../api/client';
 import {
   AUSTRALIA,
   MAX_ORDER_QUANTITY,
-  type BallWeights,
+  type BallCounts,
   type CheckoutItem,
   type CheckoutUnavailableResponse,
 } from '../api/types';
@@ -60,7 +60,7 @@ export function Cart() {
     );
     const variation = product?.variations.find((item) => item.id === id);
     const price = variation?.price;
-    const ball = variation?.ball;
+    const ballSize = variation?.ballSize;
     const limit = variation?.available
       ? (unavailable.find(({ variationId }) => variationId === id)?.quantity ??
         variation.stock ??
@@ -73,19 +73,18 @@ export function Cart() {
       option:
         product && product.variations.length > 1 ? variation?.name : undefined,
       imageUrl: product?.imageUrl,
-      sale: price && ball && limit > 0 ? { price, ball, limit } : null,
+      sale: price && ballSize && limit > 0 ? { price, ballSize, limit } : null,
     };
   });
   const canCheckout =
     lines.length > 0 &&
     lines.every(({ sale, quantity }) => sale && quantity <= sale.limit);
   let subtotal = 0;
-  const balls: BallWeights = { mini: [], fullSize: [] };
+  const balls: BallCounts = { mini: 0, fullSize: 0 };
   for (const { sale, quantity } of lines) {
     if (!sale || !canCheckout) continue;
     subtotal += sale.price.amount * quantity;
-    const { size, grams } = sale.ball;
-    balls[size].push(...Array<number>(quantity).fill(grams));
+    balls[sale.ballSize] += quantity;
   }
   const { quote, retry } = useShippingQuote(country, balls);
   const currency = 'AUD';
