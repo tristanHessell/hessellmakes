@@ -26,7 +26,8 @@ The Shop 2 page is a test page.
 It replaces the Shop page after the Square integration passes the tests.
 The [shop alternatives plan](docs/shop-alternatives-plan.md) compares the providers that were considered.
 The [image CDN plan](docs/image-cdn-plan.md) covers Netlify delivery and image formats for the web.
-The Shop 2 page does not sell custom orders.
+The Shop 2 page does not sell custom balls through Square.
+Its custom ball section opens a dialog with the form from the `/order` page.
 
 The Square catalogue is the source of products, prices, images, and stock.
 The `/api/shop/products` function reads the catalogue and the stock counts.
@@ -88,7 +89,8 @@ Use the sandbox token and location in deploy previews.
 
 ## Order requests
 
-The direct-only `/order` page collects custom ball enquiries.
+The `/order` page and the custom ball dialog on `/shop2` collect custom ball enquiries.
+Both use the form in `src/components/OrderForm.tsx`.
 Netlify Forms receives submissions and optional image or PDF attachments.
 Configure an email notification in the Netlify site settings before publishing.
 
@@ -295,6 +297,7 @@ This setup needs the SPA fallback rewrite rule described in [Deploying to a CDN]
   Online purchasing remains unavailable until the Square integration moves from `/shop2`.
 - `/shop2` - Shop 2, in `src/pages/Shop2.tsx`.
   This unlinked page tests the Square shop.
+  It also has a custom ball section, which opens the order form in a dialog.
 - `/cart` - Cart, in `src/pages/Cart.tsx`.
   This page lists the balls in the cart and starts the Square checkout.
 - `/about` - About, in `src/pages/About.tsx`.
@@ -377,8 +380,10 @@ src/pages/About.module.css         About styles
 src/components/FounderPortrait.tsx Placeholder founder portrait glyph
 src/pages/Design.tsx               Design page (brand palette; not linked from the nav)
 src/pages/Design.module.css        Design styles
-src/pages/Order.tsx                Custom ball enquiry form
-src/pages/Order.module.css         Order form styles
+src/pages/Order.tsx                Order page (custom ball enquiry form)
+src/pages/Order.module.css         Order page styles
+src/components/OrderForm.tsx       Custom ball enquiry form
+src/components/OrderForm.module.css Order form styles
 src/data/soccerBalls.ts            Soccer ball product data (name, photo, description)
 src/assets/gallery/                Soccer ball product photos
 src/setupTests.ts                  Test setup (jest-dom matchers)

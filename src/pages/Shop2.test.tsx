@@ -192,6 +192,40 @@ describe('Shop2', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('opens the custom ball form and keeps the text after a close', async () => {
+    mockShop();
+    const { container } = renderShop();
+    await screen.findByRole('heading', { name: 'SK100' });
+    const openButton = screen.getByRole('button', {
+      name: 'Order a custom ball',
+    });
+    fireEvent.click(openButton);
+    const dialog = screen.getByRole('dialog', { name: 'Order a custom ball' });
+    const form = dialog.querySelector('form');
+    expect(form).toHaveAttribute('method', 'POST');
+    expect(form?.querySelector('[name="form-name"]')).toHaveValue('order');
+    await expectNoA11yViolations(container);
+
+    fireEvent.change(within(dialog).getByLabelText('Your name'), {
+      target: { value: 'Sam' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    fireEvent.click(openButton);
+    expect(within(dialog).getByLabelText('Your name')).toHaveValue('Sam');
+    fireEvent.click(dialog);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('offers the custom ball form when the shop API fails', async () => {
+    mockFetch(() => new Response(null, { status: 503 }));
+    renderShop();
+    await screen.findByText('The online shop is not available right now.');
+    expect(
+      screen.getByRole('button', { name: 'Order a custom ball' }),
+    ).toBeVisible();
+  });
+
   it('has no accessibility violations in the error state', async () => {
     mockFetch(() => new Response(null, { status: 503 }));
     const { container } = renderShop();

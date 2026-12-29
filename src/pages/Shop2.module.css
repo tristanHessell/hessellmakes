@@ -68,6 +68,10 @@
   line-height: 1.6;
 }
 
+.custom {
+  margin-top: 2rem;
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(
@@ -204,7 +208,13 @@
   padding: 3rem 2rem 2rem;
 }
 
-.dialogContent h2 {
+.formDialogContent {
+  position: relative;
+  padding: 3rem 2rem 2rem;
+}
+
+.dialogContent h2,
+.formDialogContent h2 {
   margin: 0.5rem 0 1rem;
   color: var(--color-heading);
   font-size: 1.5rem;
@@ -255,6 +265,10 @@
   .dialogContent {
     grid-template-columns: [start] minmax(0, 1fr) [end];
     gap: 1.25rem;
+    padding: 3rem 1.25rem 1.25rem;
+  }
+
+  .formDialogContent {
     padding: 3rem 1.25rem 1.25rem;
   }
 }
