@@ -6,6 +6,7 @@ import { useSeo } from '../hooks/useSeo';
 import { useShopProducts } from '../hooks/useShopProducts';
 import { siteRoutes } from '../siteRoutes';
 import { ExternalLink } from '../components/ExternalLink';
+import { OrderForm } from '../components/OrderForm';
 import { formatMoney } from '../utils/formatMoney';
 import styles from './Shop2.module.css';
 
@@ -35,6 +36,7 @@ export function Shop2() {
     () => searchParams.get('checkout') === 'complete',
   );
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const customDialogRef = useRef<HTMLDialogElement>(null);
 
   useSeo({
     noindex: !siteRoutes.shop2.indexable,
@@ -62,8 +64,8 @@ export function Shop2() {
   }
 
   function handleBackdropClick(event: MouseEvent<HTMLDialogElement>) {
-    if (event.target === dialogRef.current) {
-      dialogRef.current?.close();
+    if (event.target === event.currentTarget) {
+      event.currentTarget.close();
     }
   }
 
@@ -160,6 +162,23 @@ export function Shop2() {
         )}
       </section>
 
+      <section aria-labelledby="custom-heading" className={styles.custom}>
+        <div className={styles.sectionHeading}>
+          <h2 id="custom-heading">Custom balls</h2>
+          <p>
+            Have your own idea for a ball? Tell us about the colours, design and
+            story, and we will reply by email.
+          </p>
+        </div>
+        <button
+          type="button"
+          className={styles.secondaryButton}
+          onClick={() => customDialogRef.current?.showModal()}
+        >
+          Order a custom ball
+        </button>
+      </section>
+
       <dialog
         ref={dialogRef}
         className={styles.dialog}
@@ -246,6 +265,27 @@ export function Shop2() {
             </div>
           </div>
         )}
+      </dialog>
+
+      {/* The form stays mounted, so the text remains when a buyer closes the dialog. */}
+      <dialog
+        ref={customDialogRef}
+        className={styles.dialog}
+        aria-labelledby="custom-ball-title"
+        onClick={handleBackdropClick}
+      >
+        <div className={styles.formDialogContent}>
+          <button
+            type="button"
+            className={styles.closeButton}
+            aria-label="Close"
+            onClick={() => customDialogRef.current?.close()}
+          >
+            &times;
+          </button>
+          <h2 id="custom-ball-title">Order a custom ball</h2>
+          <OrderForm />
+        </div>
       </dialog>
     </div>
   );
