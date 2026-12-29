@@ -90,8 +90,21 @@ Give the Deploy Previews context the sandbox values.
 
 The `/order` page and the custom ball dialog on `/shop` collect custom ball enquiries.
 Both use the form in `src/components/OrderForm.tsx`.
-Netlify Forms receives submissions and optional image or PDF attachments.
-Configure an email notification in the Netlify site settings before publishing.
+Netlify Forms receives submissions and up to 3 optional image or PDF attachments.
+Netlify reads the fields from the hidden form in `index.html` during a deploy.
+When you change a field in `OrderForm.tsx`, make the same change in `index.html`.
+Netlify accepts 1 file for each field and 8 MB for each submission.
+
+Netlify sends the enquiry emails, so the site needs no email code:
+
+1. Open the project in Netlify, and go to **Forms**.
+   Make sure that form detection is on and that the `order` form is in the list.
+2. Go to **Submission notifications**, and select **Add notification**.
+3. Select the email option, enter the recipient address, and select the `order` form.
+4. Confirm the address from the email that Netlify sends to it.
+5. Send a test enquiry with a file.
+
+A reply to the notification goes to the buyer, because the form has a field with the name `email`.
 
 ## Requirements
 
