@@ -81,7 +81,17 @@ describe('checkOrder', () => {
     return item;
   }
 
+  function digital(id: string, attributes?: Attributes): SquareCatalogObject {
+    const { item, variation } = ball(attributes);
+    item.id = id;
+    item.item_data!.product_type = 'DIGITAL';
+    variation.id = `${id}-V`;
+    return item;
+  }
+
   const catalog = [
+    digital('DIGITAL'),
+    digital('DIGITAL-SIZE1', selection('UID-1')),
     tracked('SIZE1', 'UID-1'),
     tracked('SIZE5', 'UID-5'),
     tracked('NONE', 'UID-OTHER'),
@@ -111,6 +121,27 @@ describe('checkOrder', () => {
     ).toEqual({
       balls: { size1: 2, size5: 1 },
       subtotal: { amount: 75000, currency: 'AUD' },
+    });
+  });
+
+  it('does not count digital items, also when they have a ball size', () => {
+    expect(
+      check([
+        ['DIGITAL-V', 1],
+        ['DIGITAL-SIZE1-V', 1],
+      ]),
+    ).toEqual({
+      balls: { size1: 0, size5: 0 },
+      subtotal: { amount: 0, currency: 'AUD' },
+    });
+    expect(
+      check([
+        ['DIGITAL-SIZE1-V', 1],
+        ['SIZE5-V', 1],
+      ]),
+    ).toEqual({
+      balls: { size1: 0, size5: 1 },
+      subtotal: { amount: 25000, currency: 'AUD' },
     });
   });
 
@@ -176,6 +207,21 @@ describe('paymentLink', () => {
     });
   });
 
+  it('does not ask for an address when there is no shipping', () => {
+    const link = paymentLink(
+      { items, country: 'AU' },
+      null,
+      null,
+      LOCATION,
+      REDIRECT,
+    );
+    expect(link.checkout_options).toEqual({
+      redirect_url: REDIRECT,
+      ask_for_shipping_address: false,
+    });
+    expect(link).not.toHaveProperty('pre_populated_data');
+  });
+
   it('sends the customisation text as the note of its ball', () => {
     const [ball, other] = items;
     const link = paymentLink(
@@ -217,6 +263,16 @@ describe('paymentLink', () => {
     );
     expect(link).not.toHaveProperty('pre_populated_data');
   });
+});
+
+it.each([
+  ['DIGITAL', true],
+  ['REGULAR', false],
+])('reads the product type %s', (productType, expected) => {
+  const { item } = ball();
+  item.item_data!.product_type = productType;
+  const [product] = toShopProducts([item], new Map(), LOCATION);
+  expect(product.variations[0].digital).toBe(expected);
 });
 
 it('adds the ball size to a shop product', () => {

@@ -11,6 +11,7 @@ import {
 import { isCountryCode } from './auspost.ts';
 import { readBallSize } from './shipping.ts';
 import {
+  isDigital,
   sellableItems,
   sellableVariations,
   settingsAtLocation,
@@ -69,6 +70,7 @@ export function parseCheckoutRequest(body: unknown): CheckoutRequest | null {
 }
 
 // Count the balls of each size in an order, and add their prices.
+// Do not include digital items, because they have no shipping and no duty.
 // Return the available quantities when the shop cannot supply each item.
 export function checkOrder(
   items: CheckoutItem[],
@@ -95,11 +97,12 @@ export function checkOrder(
   const subtotal: Money = { amount: 0, currency: 'AUD' };
   for (const [variationId, quantity] of quantities) {
     const match = forSale.get(variationId);
+    const digital = match !== undefined && isDigital(match.item);
     const size = match && readBallSize(match.item, match.variation, catalog);
     const price =
       match && settingsAtLocation(match.variation, locationId).price;
     const level = match && stockAtLocation(match.variation, stock, locationId);
-    if (!size || !price || !level || level.soldOut) {
+    if ((!size && !digital) || !price || !level || level.soldOut) {
       unavailable.push({ variationId, quantity: 0 });
       continue;
     }
@@ -107,6 +110,7 @@ export function checkOrder(
       unavailable.push({ variationId, quantity: level.count });
       continue;
     }
+    if (!size || digital) continue;
     balls[size] += quantity;
     subtotal.amount += price.amount * quantity;
   }
@@ -114,9 +118,10 @@ export function checkOrder(
 }
 
 // Create the body of a Square payment link.
+// The shipping is null when the order has only digital items.
 export function paymentLink(
   { items, country }: CheckoutRequest,
-  shipping: Money,
+  shipping: Money | null,
   duty: Money | null,
   locationId: string,
   redirectUrl: string,
@@ -145,14 +150,17 @@ export function paymentLink(
     },
     checkout_options: {
       redirect_url: redirectUrl,
-      ask_for_shipping_address: true,
+      ask_for_shipping_address: shipping !== null,
       // The name shows the country, so the owner can compare the address.
-      shipping_fee: {
-        name: `Shipping to ${countryName ?? country}`,
-        charge: shipping,
-      },
+      ...(shipping && {
+        shipping_fee: {
+          name: `Shipping to ${countryName ?? country}`,
+          charge: shipping,
+        },
+      }),
     },
     // Square shows this country first, but the buyer can change it.
-    ...(countryName && { pre_populated_data: { buyer_address: { country } } }),
+    ...(shipping &&
+      countryName && { pre_populated_data: { buyer_address: { country } } }),
   };
 }

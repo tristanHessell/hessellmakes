@@ -62,7 +62,8 @@ export function Cart() {
     );
     const variation = product?.variations.find((option) => option.id === id);
     const price = variation?.price;
-    const ballSize = variation?.ballSize;
+    const ballSize = variation?.ballSize ?? null;
+    const digital = variation?.digital ?? false;
     const stock = variation?.available
       ? (unavailable.find(({ variationId }) => variationId === id)?.quantity ??
         variation.stock ??
@@ -80,8 +81,9 @@ export function Cart() {
       option:
         product && product.variations.length > 1 ? variation?.name : undefined,
       imageUrl: product?.imageUrl,
+      digital,
       sale:
-        price && ballSize && stock > 0
+        price && (ballSize || digital) && stock > 0
           ? { price, ballSize, stock, limit: stock - onOtherLines }
           : null,
     };
@@ -89,16 +91,26 @@ export function Cart() {
   const canCheckout =
     lines.length > 0 &&
     lines.every(({ sale, quantity }) => sale && quantity <= sale.limit);
+  // A digital item has no shipping and no duty.
+  const needsShipping = lines.some(({ digital }) => !digital);
   let subtotal = 0;
+  let dutiable = 0;
   const balls: BallCounts = { ...NO_BALLS };
-  for (const { sale, quantity } of lines) {
+  for (const { sale, quantity, digital } of lines) {
     if (!sale || !canCheckout) continue;
     subtotal += sale.price.amount * quantity;
+    if (!sale.ballSize || digital) continue;
+    dutiable += sale.price.amount * quantity;
     balls[sale.ballSize] += quantity;
   }
   const { quote, retry } = useShippingQuote(country, balls);
   const currency = 'AUD';
-  const duty = usDuty(country, { amount: subtotal, currency });
+  const duty = needsShipping
+    ? usDuty(country, { amount: dutiable, currency })
+    : null;
+  const readyShipping = quote.status === 'ready' ? quote.shipping.amount : null;
+  // The value is null until the shipping price is known.
+  const shipping = needsShipping ? readyShipping : 0;
 
   // List the quantities that the stock and the cart limit permit.
   // Include the current quantity, because the stock can drop below it.
@@ -238,25 +250,27 @@ export function Cart() {
             </p>
           )}
 
-          <label className={styles.country}>
-            Deliver to
-            <select
-              value={country}
-              disabled={checkoutPending}
-              onChange={(event) => {
-                setCountry(event.target.value);
-                setCheckoutFailed(false);
-              }}
-            >
-              {countries.map(({ code, name }) => (
-                <option key={code} value={code}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
+          {needsShipping && (
+            <label className={styles.country}>
+              Deliver to
+              <select
+                value={country}
+                disabled={checkoutPending}
+                onChange={(event) => {
+                  setCountry(event.target.value);
+                  setCheckoutFailed(false);
+                }}
+              >
+                {countries.map(({ code, name }) => (
+                  <option key={code} value={code}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
 
-          {countriesFailed && (
+          {needsShipping && countriesFailed && (
             <p role="alert" className={styles.notice}>
               The other countries could not load. Reload the page to deliver
               outside Australia.
@@ -269,29 +283,30 @@ export function Cart() {
                 <dt>Subtotal</dt>
                 <dd>{formatMoney({ amount: subtotal, currency })}</dd>
               </div>
-              <div>
-                <dt>Shipping</dt>
-                <dd aria-live="polite">
-                  {quote.status === 'ready' && formatMoney(quote.shipping)}
-                  {quote.status === 'loading' && 'Calculating…'}
-                  {(quote.status === 'error' ||
-                    quote.status === 'undeliverable') &&
-                    'Not available'}
-                </dd>
-              </div>
+              {needsShipping && (
+                <div>
+                  <dt>Shipping</dt>
+                  <dd aria-live="polite">
+                    {quote.status === 'ready' && formatMoney(quote.shipping)}
+                    {quote.status === 'loading' && 'Calculating…'}
+                    {(quote.status === 'error' ||
+                      quote.status === 'undeliverable') &&
+                      'Not available'}
+                  </dd>
+                </div>
+              )}
               {duty && (
                 <div>
                   <dt>US duty</dt>
                   <dd>{formatMoney(duty)}</dd>
                 </div>
               )}
-              {quote.status === 'ready' && (
+              {shipping !== null && (
                 <div className={styles.total}>
                   <dt>Total</dt>
                   <dd>
                     {formatMoney({
-                      amount:
-                        subtotal + quote.shipping.amount + (duty?.amount ?? 0),
+                      amount: subtotal + shipping + (duty?.amount ?? 0),
                       currency,
                     })}
                   </dd>
@@ -307,14 +322,14 @@ export function Cart() {
             </p>
           )}
 
-          {canCheckout && quote.status === 'undeliverable' && (
+          {canCheckout && needsShipping && quote.status === 'undeliverable' && (
             <p role="alert" className={styles.notice}>
               Australia Post does not deliver to this country right now. Please
               contact us through the Order page.
             </p>
           )}
 
-          {canCheckout && quote.status === 'error' && (
+          {canCheckout && needsShipping && quote.status === 'error' && (
             <div role="alert" className={styles.notice}>
               <p>The shipping price could not load.</p>
               <button
@@ -330,9 +345,7 @@ export function Cart() {
           <button
             type="button"
             className={styles.checkoutButton}
-            disabled={
-              !canCheckout || quote.status !== 'ready' || checkoutPending
-            }
+            disabled={!canCheckout || shipping === null || checkoutPending}
             onClick={checkout}
           >
             {checkoutPending ? 'Opening checkout…' : 'Checkout'}

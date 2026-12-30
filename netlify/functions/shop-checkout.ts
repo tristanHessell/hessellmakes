@@ -1,8 +1,9 @@
 import type { Config } from '@netlify/functions';
 import { randomUUID } from 'node:crypto';
-import type {
-  CheckoutResponse,
-  CheckoutUnavailableResponse,
+import {
+  BALL_SIZES,
+  type CheckoutResponse,
+  type CheckoutUnavailableResponse,
 } from '../../src/api/types.ts';
 import { usDuty } from '../../src/utils/usDuty.ts';
 import {
@@ -52,7 +53,6 @@ export default async function shopCheckout(
 
   try {
     const config = readSquareConfig(process.env);
-    const apiKey = readAusPostKey(process.env);
     const { catalog, stock } = await loadShop(config);
     const order = checkOrder(checkout.items, catalog, stock, config.locationId);
     if ('unavailable' in order) {
@@ -65,8 +65,17 @@ export default async function shopCheckout(
       };
       return Response.json(response, { status: 409 });
     }
-    const shipping = await quoteShipping(apiKey, checkout.country, order.balls);
-    if (!shipping) {
+    // An order without balls has only digital items, so it has no shipping.
+    const { balls, subtotal } = order;
+    const needsShipping = BALL_SIZES.some((size) => balls[size] > 0);
+    const shipping = needsShipping
+      ? await quoteShipping(
+          readAusPostKey(process.env),
+          checkout.country,
+          balls,
+        )
+      : null;
+    if (needsShipping && !shipping) {
       return Response.json(
         { error: 'Australia Post does not deliver to this country.' },
         { status: 422 },
@@ -82,7 +91,7 @@ export default async function shopCheckout(
         ...paymentLink(
           checkout,
           shipping,
-          usDuty(checkout.country, order.subtotal),
+          needsShipping ? usDuty(checkout.country, subtotal) : null,
           config.locationId,
           `${origin}/shop?checkout=complete`,
         ),

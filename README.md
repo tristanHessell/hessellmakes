@@ -34,7 +34,7 @@ The `/api/shop/checkout` function creates one Square payment link for all the ba
 The function first checks that Square has enough stock of each ball.
 An order can hold 10 balls, and a buyer can order more than one of each variation.
 Square takes the price from the catalogue, so the browser cannot change it.
-The server adds a shipping fee to each payment link.
+The server adds a shipping fee to the payment link of each order that has a ball to post.
 The [Australia Post PAC API](https://developers.auspost.com.au/apis/pac/reference) calculates the fee from the country that the buyer selects.
 These rules apply:
 
@@ -62,6 +62,10 @@ Set the `Ball Size` custom attribute of each ball to `Size 1` or `Size 5` in Squ
 To sell another size, add it to `BALL_SIZES` in `src/api/types.ts`, and then correct each type error.
 Also add its Square name in `netlify/lib/shipping.ts`.
 The shop shows a ball without a valid size, but a buyer cannot purchase it.
+To sell a digital item, create it in Square with the digital item type.
+You cannot change the type of an existing item.
+A digital item does not need a `Ball Size`, and it adds no shipping and no US duty.
+When a cart has only digital items, the checkout does not ask for a delivery address.
 Turn on the `Custom` toggle attribute of a ball in Square to sell it as a custom ball.
 The buyer must then write customisation details of up to 500 characters before they add the ball to the cart.
 The checkout sends this text to Square as the note of the line item.
