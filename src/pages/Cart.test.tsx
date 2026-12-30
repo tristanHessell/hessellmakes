@@ -16,8 +16,9 @@ const KEY = 'hessellmakes-cart';
 function product(
   id: string,
   price: number,
-  ballSize: BallSize,
+  ballSize: BallSize | null,
   stock: number,
+  digital = false,
 ): ShopProduct {
   return {
     id,
@@ -32,6 +33,7 @@ function product(
         stock,
         available: true,
         ballSize,
+        digital,
         custom: false,
       },
     ],
@@ -41,6 +43,8 @@ function product(
 const products = [
   product('A', 30000, 'size5', 1),
   product('B', 6500, 'size1', 3),
+  product('D', 20, 'size1', 1, true),
+  product('E', 500, null, 1, true),
 ];
 
 const countries = [
@@ -168,6 +172,40 @@ describe('Cart', () => {
     });
     expect(await screen.findByText('$410.00')).toBeVisible();
     expect(screen.queryByText('US duty')).not.toBeInTheDocument();
+  });
+
+  it('has no shipping when the cart has only digital items', async () => {
+    const { container, fetchSpy } = renderCart(['D-V', 'E-V'], success, {
+      countries: () => new Response(null, { status: 502 }),
+    });
+    expect(await screen.findAllByText('$5.20')).toHaveLength(2);
+    expect(screen.queryByText('Shipping')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Deliver to')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await expectNoA11yViolations(container);
+
+    await clickCheckout();
+    await waitFor(() => expect(window.location.hash).toBe('#square-checkout'));
+    expect(fetchSpy).not.toHaveBeenCalledWith(
+      expect.stringContaining('/api/shop/shipping'),
+      expect.anything(),
+    );
+  });
+
+  it('charges shipping and duty only for the balls in a mixed cart', async () => {
+    renderCart(['A-V', 'D-V'], success);
+    // The ball costs $300, the digital item $0.20, and the shipping $15.
+    expect(await screen.findByText('$315.20')).toBeVisible();
+    fireEvent.change(screen.getByLabelText('Deliver to'), {
+      target: { value: 'US' },
+    });
+    expect(await screen.findByText('$366.45')).toBeVisible();
+    expect(screen.getByText('$41.25')).toBeVisible();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Ball A' }));
+    expect(screen.queryByText('US duty')).not.toBeInTheDocument();
+    expect(screen.queryByText('Shipping')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Checkout' })).toBeEnabled();
   });
 
   it('blocks the checkout until the buyer removes a sold ball', async () => {

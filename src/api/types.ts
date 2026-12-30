@@ -48,8 +48,10 @@ export interface ShopVariation {
   stock: number | null;
   available: boolean;
   // The value is null when Square has no valid ball size for the variation.
-  // The shop does not sell a variation without a size.
+  // The shop sells a variation without a size only when it is digital.
   ballSize: BallSize | null;
+  // A digital item has no shipping and no duty.
+  digital: boolean;
   // The buyer describes the changes that they want on a custom ball.
   custom: boolean;
 }

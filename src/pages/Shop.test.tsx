@@ -20,6 +20,7 @@ const products: ShopProduct[] = [
         stock: 2,
         available: true,
         ballSize: 'size5',
+        digital: false,
         custom: false,
       },
     ],
@@ -37,6 +38,7 @@ const products: ShopProduct[] = [
         stock: 0,
         available: false,
         ballSize: null,
+        digital: false,
         custom: false,
       },
     ],
@@ -246,6 +248,26 @@ describe('Shop', () => {
     );
     expect(screen.getByRole('button', { name: 'Add to cart' })).toBeDisabled();
     expect(screen.getByText(/not available to buy online yet/)).toBeVisible();
+    await expectNoA11yViolations(container);
+  });
+
+  it('sells a digital item without a size', async () => {
+    const [ball] = products;
+    const [variation] = ball.variations;
+    mockFetch(() =>
+      Response.json({
+        products: [
+          {
+            ...ball,
+            variations: [{ ...variation, ballSize: null, digital: true }],
+          },
+        ],
+      }),
+    );
+    const { container } = renderShop();
+    fireEvent.click(await screen.findByRole('button', { name: ball.name }));
+    expect(screen.getByText(/no shipping to pay/i)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Add to cart' })).toBeEnabled();
     await expectNoA11yViolations(container);
   });
 

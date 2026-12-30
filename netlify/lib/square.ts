@@ -100,6 +100,7 @@ export interface SquareCatalogObject {
   };
   item_data?: {
     name?: string;
+    product_type?: string;
     description_plaintext?: string;
     description?: string;
     image_ids?: string[];
@@ -219,6 +220,11 @@ export function stockAtLocation(
   return { count, soldOut: soldOut || (count !== null && count <= 0) };
 }
 
+// Square sets the product type when the owner creates the item.
+export function isDigital(item: SquareCatalogObject): boolean {
+  return item.item_data?.product_type === 'DIGITAL';
+}
+
 // Select the items that the online shop can sell.
 export function sellableItems(
   objects: SquareCatalogObject[],
@@ -281,6 +287,7 @@ export function toShopProducts(
           stock: count,
           available: !soldOut,
           ballSize: readBallSize(item, variation, objects),
+          digital: isDigital(item),
           custom: readCustom(item, variation, objects),
         };
       });

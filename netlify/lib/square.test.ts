@@ -86,6 +86,7 @@ describe('toShopProducts', () => {
             stock: 2,
             available: true,
             ballSize: null,
+            digital: false,
             custom: false,
           },
         ],
