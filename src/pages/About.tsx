@@ -8,7 +8,7 @@ export function About() {
     noindex: !siteRoutes.about.indexable,
     title: 'About',
     description:
-      'Meet Emily, the maker behind HessellMakes. Every ball is designed, hand stitched and finished in Perth, Western Australia.',
+      'Meet Emily, the maker behind HessellMakes. She makes custom, hand-stitched kangaroo leather soccer balls in Perth, Western Australia.',
   });
 
   return (
@@ -34,8 +34,8 @@ export function About() {
           <p>
             Whether it's a one-off custom designed ball, a new pattern sparked
             from a random idea or a ball to commemorate a special occasion,
-            every ball is designed, hand stitched and finished in Perth, Western
-            Australia.
+            every ball is designed, hand-stitched from kangaroo leather and
+            finished in Perth, Western Australia.
           </p>
           <p>Every stitch tells a story.</p>
         </div>

@@ -8,9 +8,9 @@ import styles from './Home.module.css';
 export function Home() {
   useSeo({
     noindex: !siteRoutes.home.indexable,
-    title: 'Handmade Custom Soccer Balls in Perth, WA',
+    title: 'Custom Kangaroo Leather Soccer Balls in Perth, WA',
     description:
-      'Handmade custom soccer balls, hand-stitched to order in our Perth, Western Australia workshop. Considered design, durable leather, built to last.',
+      'Custom, hand-stitched kangaroo leather soccer balls, made to order by Emily in Perth, Western Australia. Considered design, built to last.',
   });
 
   return (
@@ -27,9 +27,9 @@ export function Home() {
         <div className={styles.heroContent}>
           <h1>Handmade soccer balls, built to last.</h1>
           <p>
-            HessellMakes is a small Perth, Western Australia workshop,
-            hand-stitching custom soccer balls from raw leather into considered,
-            one-of-a-kind pieces.
+            HessellMakes is Emily’s small workshop in Perth, Western Australia.
+            She makes custom, hand-stitched kangaroo leather soccer balls, each
+            one a considered, one-of-a-kind piece.
           </p>
           <div className={styles.ctaGroup}>
             <Link

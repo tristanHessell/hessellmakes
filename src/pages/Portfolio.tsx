@@ -34,7 +34,7 @@ export function Portfolio() {
     noindex: !siteRoutes.portfolio.indexable,
     title: 'Portfolio',
     description:
-      'Browse our hand-stitched custom soccer balls, each one made to order in our Perth, WA workshop.',
+      'Browse custom, hand-stitched kangaroo leather soccer balls, each one made to order in Perth, Western Australia.',
   });
 
   const [activeFilter, setActiveFilter] = useState<Filter>('all');

@@ -4,7 +4,8 @@
 
 Visit [HessellMakes](https://hessellmakes.com.au).
 
-HessellMakes creates custom leather soccer balls by hand in Perth, Western Australia.
+HessellMakes makes custom, hand-stitched kangaroo leather soccer balls in Perth, Western Australia.
+Emily is the maker behind the brand.
 
 [![Netlify Status](https://api.netlify.com/api/v1/badges/d24a906a-cdd5-4b4a-b9b7-899eef1d9451/deploy-status)](https://app.netlify.com/projects/statuesque-smakager-0729f9/deploys)
 
